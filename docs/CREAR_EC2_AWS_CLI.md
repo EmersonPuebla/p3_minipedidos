@@ -118,7 +118,9 @@ INSTANCE_ID=$(aws ec2 run-instances \
   --image-id "$AMI_ID" \
   --instance-type t3.large \
   --key-name "$KEY_NAME" \
-  --network-interfaces "AssociatePublicIpAddress=true,DeviceIndex=0,SubnetId=${SUBNET_ID},Groups=[${SG_ID}]" \
+  --security-group-ids "$SG_ID" \
+  --subnet-id "$SUBNET_ID" \
+  --associate-public-ip-address \
   --block-device-mappings "[{\"DeviceName\":\"${ROOT_DEVICE}\",\"Ebs\":{\"VolumeSize\":30,\"VolumeType\":\"gp3\",\"DeleteOnTermination\":true}}]" \
   --user-data file://deploy/ec2-user-data.sh \
   --tag-specifications 'ResourceType=instance,Tags=[{Key=Name,Value=minipedidos-p3}]' \
