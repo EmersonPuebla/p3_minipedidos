@@ -45,6 +45,7 @@ x-kafka: &kafka
     KAFKA_MIN_INSYNC_REPLICAS: 2
     KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
     KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    KAFKA_HEAP_OPTS: "-Xmx512m -Xms256m"
 
 services:
   rabbit1:
@@ -102,6 +103,7 @@ services:
     environment:
       ZOOKEEPER_CLIENT_PORT: 2181
       ZOOKEEPER_TICK_TIME: 2000
+      ZOOKEEPER_HEAP_OPTS: "-Xmx256m"
       ZOOKEEPER_SERVER_ID: 1
       ZOOKEEPER_SERVERS: "zookeeper1:2888:3888;zookeeper2:2888:3888;zookeeper3:2888:3888"
     volumes:
@@ -114,6 +116,7 @@ services:
     environment:
       ZOOKEEPER_CLIENT_PORT: 2181
       ZOOKEEPER_TICK_TIME: 2000
+      ZOOKEEPER_HEAP_OPTS: "-Xmx256m"
       ZOOKEEPER_SERVER_ID: 2
       ZOOKEEPER_SERVERS: "zookeeper1:2888:3888;zookeeper2:2888:3888;zookeeper3:2888:3888"
     volumes:
@@ -126,6 +129,7 @@ services:
     environment:
       ZOOKEEPER_CLIENT_PORT: 2181
       ZOOKEEPER_TICK_TIME: 2000
+      ZOOKEEPER_HEAP_OPTS: "-Xmx256m"
       ZOOKEEPER_SERVER_ID: 3
       ZOOKEEPER_SERVERS: "zookeeper1:2888:3888;zookeeper2:2888:3888;zookeeper3:2888:3888"
     volumes:
@@ -181,6 +185,7 @@ services:
       - "8081:8080"
     environment:
       KAFKA_CLUSTERS_0_NAME: minipedidos-eft
+      JAVA_OPTS: "-Xmx256m"
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka1:9092,kafka2:9092,kafka3:9092
     depends_on:
       - kafka1
