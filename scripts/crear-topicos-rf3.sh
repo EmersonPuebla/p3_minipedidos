@@ -4,7 +4,7 @@
 #   ./scripts/crear-topicos-rf3.sh
 set -euo pipefail
 
-COMPOSE="${COMPOSE_FILE:-docker-compose-eft.yml}"
+COMPOSE="${COMPOSE_FILE:-docker-compose-kraft.yml}"
 CONTENEDOR="${KAFKA_CONTAINER:-kafka1}"
 BROKER="${KAFKA_BROKER:-kafka1:9092}"
 TOPICOS=("pedidos-creados" "pedidos-alertas")

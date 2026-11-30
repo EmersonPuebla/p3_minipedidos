@@ -2,7 +2,7 @@
 # Evidencias del cluster Kafka de 3 brokers.
 set -euo pipefail
 
-COMPOSE="${COMPOSE_FILE:-docker-compose-eft.yml}"
+COMPOSE="${COMPOSE_FILE:-docker-compose-kraft.yml}"
 CONTENEDOR="${KAFKA_CONTAINER:-kafka1}"
 BROKER="${KAFKA_BROKER:-kafka1:9092}"
 GRUPO="${KAFKA_GROUP_ID:-minipedidos-kafka-consumidores}"
