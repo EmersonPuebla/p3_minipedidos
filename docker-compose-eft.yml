@@ -17,6 +17,8 @@ x-rabbitmq: &rabbitmq
   restart: unless-stopped
   environment:
     RABBITMQ_ERLANG_COOKIE: minipedidos-cookie
+    RABBITMQ_DEFAULT_USER: minipedidos
+    RABBITMQ_DEFAULT_PASS: minipedidos
   healthcheck:
     test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
     interval: 10s

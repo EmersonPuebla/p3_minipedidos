@@ -47,6 +47,8 @@ WorkingDirectory=/opt/minipedidos
 Environment=KAFKA_BOOTSTRAP_SERVERS=localhost:29092
 Environment=KAFKA_PARTICIONES=3
 Environment=KAFKA_REPLICAS=3
+Environment=RABBITMQ_USER=minipedidos
+Environment=RABBITMQ_PASSWORD=minipedidos
 ExecStart=/usr/bin/java -jar /opt/minipedidos/target/minipedidos-0.0.1-SNAPSHOT.jar
 Restart=on-failure
 RestartSec=10

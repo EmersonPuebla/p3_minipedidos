@@ -1293,6 +1293,7 @@ El estado y plan de cierre de P3/EFT está en [`context/PENDIENTES_P3_EFT.md`](c
 ## 13. Despliegue en EC2 y presentación EP6
 
 - Guía de despliegue: [`docs/DESPLIEGUE_EC2.md`](docs/DESPLIEGUE_EC2.md)
+- Crear EC2 desde AWS CLI: [`docs/CREAR_EC2_AWS_CLI.md`](docs/CREAR_EC2_AWS_CLI.md)
 - Guion de presentación: [`docs/PRESENTACION_EP6.md`](docs/PRESENTACION_EP6.md)
 - User-data para EC2: [`deploy/ec2-user-data.sh`](deploy/ec2-user-data.sh)
 

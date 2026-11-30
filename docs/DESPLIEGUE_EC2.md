@@ -103,7 +103,7 @@ sudo systemctl restart minipedidos
 | Panel MiniPedidos | `http://IP_PUBLICA:8080/` |
 | Administración Kafka | `http://IP_PUBLICA:8080/admin/index.html` |
 | Kafka UI | `http://IP_PUBLICA:8081` |
-| RabbitMQ | `http://IP_PUBLICA:15672` (guest/guest) |
+| RabbitMQ | `http://IP_PUBLICA:15672` (minipedidos/minipedidos) |
 
 ## 6. Si algo falla
 
