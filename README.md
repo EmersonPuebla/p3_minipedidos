@@ -1,5 +1,11 @@
 # MiniPedidos
 
+## Equipo y créditos
+
+Proyecto desarrollado por **Emerson Puebla** ([@EmersonPuebla](https://github.com/EmersonPuebla)) y **Genesis Adasme** ([@Genesis380-hash](https://github.com/Genesis380-hash)).
+
+Se utilizó como referencia el repositorio [Genesis380-hash/minipedidos-kafka](https://github.com/Genesis380-hash/minipedidos-kafka) para el panel de administración de tópicos y el enfoque de configuración de Kafka. Ver [`CONTRIBUTORS.md`](CONTRIBUTORS.md).
+
 ## 1. Descripción general
 
 MiniPedidos implementa el ciclo completo de un pedido usando RabbitMQ como broker:
