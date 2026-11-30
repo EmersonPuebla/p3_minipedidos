@@ -1285,34 +1285,5 @@ KAFKA_BOOTSTRAP_SERVERS=localhost:29092 KAFKA_REPLICAS=3 ./mvnw spring-boot:run
 
 ### 12.6 Documentación
 
-La guía condensada de la P3 está en [`context/p3/material/GUIA_P3.md`](context/p3/material/GUIA_P3.md).
-El estado y plan de cierre de P3/EFT está en [`context/PENDIENTES_P3_EFT.md`](context/PENDIENTES_P3_EFT.md).
-
----
-
-## 13. Despliegue en EC2 y presentación EP6
-
-- Guía de despliegue completo: [`docs/DESPLIEGUE_EC2.md`](docs/DESPLIEGUE_EC2.md)
-- **Solo crear la EC2 con AWS CLI:** [`docs/SOLO_CREAR_EC2_AWS_CLI.md`](docs/SOLO_CREAR_EC2_AWS_CLI.md)
-- Crear EC2 + desplegar todo con user-data: [`docs/CREAR_EC2_AWS_CLI.md`](docs/CREAR_EC2_AWS_CLI.md)
-- Guion de presentación: [`docs/PRESENTACION_EP6.md`](docs/PRESENTACION_EP6.md)
-- User-data para EC2: [`deploy/ec2-user-data.sh`](deploy/ec2-user-data.sh)
-
-El compose de clúster (`docker-compose-eft.yml`) levanta 3 RabbitMQ, 3 ZooKeeper,
-3 brokers Kafka y Kafka UI. La aplicación se ejecuta con:
-
-```bash
-KAFKA_BOOTSTRAP_SERVERS=localhost:29092 \
-KAFKA_PARTICIONES=3 \
-KAFKA_REPLICAS=3 \
-java -jar target/minipedidos-0.0.1-SNAPSHOT.jar
-```
-
-Verificación:
-
-```bash
-./scripts/crear-topicos-rf3.sh
-./scripts/verificar-cluster-kafka.sh
-```
-
+La documentación de apoyo y las guías de despliegue se mantienen fuera del repositorio.
 

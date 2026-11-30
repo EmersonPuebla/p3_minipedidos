@@ -38,3 +38,6 @@ build/
 context/**/*.pdf
 context/**/*.docx
 context/**/*.pptx
+
+# Guias y material local (no versionado)
+/context/
