@@ -4,7 +4,7 @@ set -euo pipefail
 
 COMPOSE="${COMPOSE_FILE:-docker-compose-kraft.yml}"
 CONTENEDOR="${KAFKA_CONTAINER:-kafka1}"
-BROKER="${KAFKA_BROKER:-kafka1:9092}"
+BROKER="${KAFKA_BROKER:-kafka1:19092}"
 GRUPO="${KAFKA_GROUP_ID:-minipedidos-kafka-consumidores}"
 
 echo "== Brokers del cluster =="
