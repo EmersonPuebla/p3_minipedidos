@@ -157,6 +157,7 @@ public class PedidoConsumer {
                     "Pedido #" + pedido.getPedidoId() + " procesado y confirmado (ACK)",
                     datos(pedido, messageId, cola, consumidor, reintento, null));
 
+            pedido.setEstado("PROCESADO");
             kafkaProducer.publicarProcesado(pedido);
 
         } catch (ErrorPermanenteException e) {
@@ -206,6 +207,7 @@ public class PedidoConsumer {
                         error.getMessage()));
 
         if (pedido != null) {
+            pedido.setEstado("FALLIDO");
             kafkaProducer.publicarAlerta(pedido, error.getMessage());
         }
     }
@@ -251,6 +253,7 @@ public class PedidoConsumer {
                         datos(pedido, messageId, cola, consumidor, reintento,
                                 error.getMessage()));
 
+                pedido.setEstado("EN_REINTENTO");
                 kafkaProducer.publicarReintento(pedido, error.getMessage());
 
             } catch (Exception falloReintento) {
@@ -278,6 +281,7 @@ public class PedidoConsumer {
                     datos(pedido, messageId, cola, consumidor, reintento,
                             error.getMessage()));
 
+            pedido.setEstado("FALLIDO");
             kafkaProducer.publicarAlerta(pedido,
                     "Reintentos agotados: " + error.getMessage());
         }
