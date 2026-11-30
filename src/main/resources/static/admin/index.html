@@ -47,9 +47,17 @@
             </label>
 
             <div id="grupo-topico" hidden>
-                <label for="topico">Nombre del tópico
-                    <input type="text" id="topico" maxlength="249"
-                           placeholder="Ej: pedidos-creados">
+                <label for="topico">Tópico existente
+                    <select id="topico">
+                        <option value="">Cargando tópicos…</option>
+                    </select>
+                </label>
+            </div>
+
+            <div id="grupo-topico-nuevo" hidden>
+                <label for="topico-nuevo">Nombre del nuevo tópico
+                    <input type="text" id="topico-nuevo" maxlength="249"
+                           placeholder="Ej: pedidos-prueba">
                 </label>
             </div>
 

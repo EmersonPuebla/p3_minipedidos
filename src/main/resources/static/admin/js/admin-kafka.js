@@ -11,12 +11,14 @@ document.addEventListener("DOMContentLoaded", () => {
     const formulario = document.getElementById("form-administracion");
     const operacion = document.getElementById("operacion");
     const grupoTopico = document.getElementById("grupo-topico");
+    const grupoTopicoNuevo = document.getElementById("grupo-topico-nuevo");
     const grupoParticiones = document.getElementById("grupo-particiones");
     const grupoReplicas = document.getElementById("grupo-replicas");
     const grupoRetencion = document.getElementById("grupo-retencion");
     const grupoGrupo = document.getElementById("grupo-grupo");
     const grupoAutorizacion = document.getElementById("grupo-autorizacion");
     const nombreTopico = document.getElementById("topico");
+    const nombreTopicoNuevo = document.getElementById("topico-nuevo");
     const particiones = document.getElementById("particiones");
     const replicas = document.getElementById("replicas");
     const retencion = document.getElementById("retencion");
@@ -37,10 +39,11 @@ document.addEventListener("DOMContentLoaded", () => {
         const seleccion = operacion.value;
         const esCreacion = seleccion === "crear";
         const esRetencion = seleccion === "retencion";
-        const usaTopico = ["consultar", "configuracion", "crear", "retencion", "eliminar"]
+        const usaTopico = ["consultar", "configuracion", "retencion", "eliminar"]
             .includes(seleccion);
 
         grupoTopico.hidden = !usaTopico;
+        grupoTopicoNuevo.hidden = !esCreacion;
         grupoParticiones.hidden = !esCreacion;
         grupoReplicas.hidden = !esCreacion;
         grupoRetencion.hidden = !esRetencion;
@@ -48,6 +51,7 @@ document.addEventListener("DOMContentLoaded", () => {
         grupoAutorizacion.hidden = !OPERACIONES_ESCRITURA.includes(seleccion);
 
         nombreTopico.required = usaTopico;
+        nombreTopicoNuevo.required = esCreacion;
         particiones.required = esCreacion;
         replicas.required = esCreacion;
         retencion.required = esRetencion;
@@ -115,11 +119,45 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function obtenerNombreTopico() {
-        const nombre = nombreTopico.value.trim();
-        if (!/^[a-zA-Z0-9._-]{1,249}$/.test(nombre) || nombre === "." || nombre === "..") {
+        const valor = operacion.value === "crear"
+            ? nombreTopicoNuevo.value.trim()
+            : nombreTopico.value.trim();
+        if (!/^[a-zA-Z0-9._-]{1,249}$/.test(valor) || valor === "." || valor === "..") {
             throw new Error("Nombre de tópico no válido.");
         }
-        return nombre;
+        return valor;
+    }
+
+    async function cargarTopicos(seleccionar) {
+        try {
+            const nombres = await consultarGET(`${API}/topicos`);
+            const anterior = seleccionar || nombreTopico.value;
+            nombreTopico.replaceChildren();
+
+            if (nombres.length === 0) {
+                const opcion = document.createElement("option");
+                opcion.value = "";
+                opcion.textContent = "Sin tópicos disponibles";
+                nombreTopico.appendChild(opcion);
+                return;
+            }
+
+            for (const nombre of nombres) {
+                const opcion = document.createElement("option");
+                opcion.value = nombre;
+                opcion.textContent = nombre;
+                nombreTopico.appendChild(opcion);
+            }
+            if (nombres.includes(anterior)) {
+                nombreTopico.value = anterior;
+            }
+        } catch {
+            nombreTopico.replaceChildren();
+            const opcion = document.createElement("option");
+            opcion.value = "";
+            opcion.textContent = "Kafka no disponible";
+            nombreTopico.appendChild(opcion);
+        }
     }
 
     function obtenerToken() {
@@ -220,6 +258,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
                 estado.textContent = `${nombres.length} tópicos encontrados.`;
                 detalle.textContent = JSON.stringify(nombres, null, 2);
+                await cargarTopicos();
             } else if (seleccion === "consultar") {
                 cabeceraDe("Tópico / partición", "Líder · réplicas", "ISR");
                 const datos = await consultarGET(
@@ -248,6 +287,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 agregarFila(datos.nombre, datos.particiones, datos.replicas);
                 estado.textContent = datos.mensaje || `Tópico ${datos.nombre} creado.`;
                 detalle.textContent = JSON.stringify(datos, null, 2);
+                await cargarTopicos(datos.nombre);
             } else if (seleccion === "retencion") {
                 cabeceraDe("Tópico", "Retención", "Milisegundos");
                 const datos = await modificarRetencion();
@@ -263,6 +303,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     agregarFila(datos.nombre, "deleteTopics", datos.mensaje);
                     estado.textContent = datos.mensaje;
                     detalle.textContent = JSON.stringify(datos, null, 2);
+                    await cargarTopicos();
                 }
             } else if (seleccion === "grupos") {
                 cabeceraDe("Grupo", "Estado", "Simple");
@@ -324,4 +365,5 @@ document.addEventListener("DOMContentLoaded", () => {
     formulario.addEventListener("submit", ejecutarOperacion);
     actualizarFormulario();
     cargarEstado();
+    cargarTopicos();
 });
