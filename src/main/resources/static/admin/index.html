@@ -3,90 +3,105 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MiniPedidos | Administración Kafka</title>
+    <title>MiniPedidos · Administración Kafka</title>
     <link rel="stylesheet" href="css/estilos.css">
     <script src="js/admin-kafka.js" defer></script>
 </head>
 <body>
-<header class="encabezado">
-    <div>
-        <p class="eyebrow">DSY1107 · Cloud Native I</p>
-        <h1>MiniPedidos <span>Kafka</span></h1>
-        <p class="subtitulo">Tópicos, particiones, réplicas, configuraciones y consumer lag.</p>
-    </div>
-    <a class="volver" href="/">← Panel RabbitMQ</a>
-</header>
+<main>
+    <section class="acciones" aria-label="Acciones de Kafka">
+        <div class="grupo">
+            <a href="/">← Panel de colas</a>
+            <a href="http://localhost:8081" target="_blank" rel="noreferrer">Kafka UI</a>
+            <a href="http://localhost:15672" target="_blank" rel="noreferrer">RabbitMQ</a>
+        </div>
+    </section>
 
-<main class="contenedor">
-    <section class="tarjeta">
-        <h2>Operación</h2>
+    <details class="status-log" open>
+        <summary>Estado de Kafka</summary>
+        <p class="description">
+            <span id="punto-kafka" class="punto"></span>
+            <span id="estado-kafka">Comprobando Kafka…</span>
+            <span id="bootstrap-servers" class="mono"></span>
+        </p>
+    </details>
+
+    <details open>
+        <summary>Operación</summary>
+        <p class="description">
+            Consulta y administra tópicos, configuraciones, brokers y consumer groups.
+        </p>
         <form id="form-administracion" autocomplete="off">
-            <label for="operacion">Selecciona una operación</label>
-            <select id="operacion" name="operacion">
-                <option value="listar">Listar tópicos</option>
-                <option value="consultar">Consultar particiones y réplicas</option>
-                <option value="configuracion">Consultar configuraciones</option>
-                <option value="crear">Crear tópico</option>
-                <option value="retencion">Modificar retención</option>
-                <option value="eliminar">Eliminar tópico</option>
-                <option value="grupos">Listar consumer groups</option>
-                <option value="grupo">Ver consumer lag de un grupo</option>
-                <option value="brokers">Listar brokers</option>
-            </select>
+            <label for="operacion">Selecciona una operación
+                <select id="operacion" name="operacion">
+                    <option value="listar">Listar tópicos</option>
+                    <option value="consultar">Consultar particiones y réplicas</option>
+                    <option value="configuracion">Consultar configuraciones</option>
+                    <option value="crear">Crear tópico</option>
+                    <option value="retencion">Modificar retención</option>
+                    <option value="eliminar">Eliminar tópico</option>
+                    <option value="grupos">Listar consumer groups</option>
+                    <option value="grupo">Ver consumer lag de un grupo</option>
+                    <option value="brokers">Listar brokers</option>
+                </select>
+            </label>
 
             <div id="grupo-topico" hidden>
-                <label for="topico">Nombre del tópico</label>
-                <input type="text" id="topico" maxlength="249"
-                       placeholder="Ej: pedidos-creados">
+                <label for="topico">Nombre del tópico
+                    <input type="text" id="topico" maxlength="249"
+                           placeholder="Ej: pedidos-creados">
+                </label>
             </div>
 
             <div id="grupo-particiones" hidden>
-                <label for="particiones">Número de particiones</label>
-                <input type="number" id="particiones" min="1" max="20" value="3">
+                <label for="particiones">Número de particiones
+                    <input type="number" id="particiones" min="1" max="20" value="3">
+                </label>
             </div>
 
             <div id="grupo-replicas" hidden>
-                <label for="replicas">Factor de replicación</label>
-                <input type="number" id="replicas" min="1" max="3" value="1">
+                <label for="replicas">Factor de replicación
+                    <input type="number" id="replicas" min="1" max="3" value="1">
+                </label>
             </div>
 
             <div id="grupo-retencion" hidden>
-                <label for="retencion">Retención en días</label>
-                <input type="number" id="retencion" min="1" max="365" value="7">
+                <label for="retencion">Retención en días
+                    <input type="number" id="retencion" min="1" max="365" value="7">
+                </label>
             </div>
 
             <div id="grupo-grupo" hidden>
-                <label for="grupo-consumidores">Grupo de consumidores</label>
-                <input type="text" id="grupo-consumidores"
-                       placeholder="minipedidos-kafka-consumidores">
+                <label for="grupo-consumidores">Grupo de consumidores
+                    <input type="text" id="grupo-consumidores"
+                           placeholder="minipedidos-kafka-consumidores">
+                </label>
             </div>
 
             <div id="grupo-autorizacion" hidden>
-                <label for="token-admin">Token administrativo</label>
-                <input type="password" id="token-admin"
-                       placeholder="Token de laboratorio" autocomplete="off">
-                <p class="ayuda">Solo para operaciones que modifican Kafka.</p>
+                <label for="token-admin">Token administrativo
+                    <input type="password" id="token-admin"
+                           placeholder="Token de laboratorio" autocomplete="off">
+                </label>
+                <p class="description">
+                    Obligatorio solo para operaciones que modifican Kafka.
+                </p>
             </div>
 
             <button type="submit" id="btn-ejecutar">Ejecutar operación</button>
         </form>
+    </details>
 
-        <div class="estado-kafka">
-            <span id="punto-kafka" class="punto"></span>
-            <span id="estado-kafka">Comprobando Kafka…</span>
-        </div>
-    </section>
-
-    <section class="tarjeta">
-        <h2>Resultados</h2>
-        <div id="estado-operacion" role="status" aria-live="polite">
+    <details open>
+        <summary>Resultados</summary>
+        <div id="estado-operacion" class="description" role="status" aria-live="polite">
             Selecciona una operación.
         </div>
-        <div class="tabla-contenedor">
+        <div class="tabla-scroll">
             <table id="tabla-resultados">
                 <thead>
                 <tr id="cabecera-tabla">
-                    <th>Tópico</th>
+                    <th>Entidad</th>
                     <th>Detalle</th>
                     <th>Valor</th>
                 </tr>
@@ -94,12 +109,15 @@
                 <tbody id="cuerpo-resultados"></tbody>
             </table>
         </div>
-        <pre id="detalle-resultados"></pre>
-    </section>
-</main>
+        <pre id="detalle-resultados" class="mono"></pre>
+    </details>
 
-<footer>
-    <p>MiniPedidos · RabbitMQ + Apache Kafka · <span id="bootstrap-servers">localhost:9092</span></p>
-</footer>
+    <details class="status-log">
+        <summary>Estado del clúster</summary>
+        <p id="estado-cluster" class="description">
+            La información de brokers y consumer groups se consulta con AdminClient.
+        </p>
+    </details>
+</main>
 </body>
 </html>
