@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MiniPedidos</title>
+
+    <style>
+        :root {
+            --size-s: 8px;
+            --size-m: 16px;
+            --color-accent: rgb(56, 124, 212);
+            --border-radius: 8px;
+            --color-border: #ffffff70;
+            --color-panel: #ffffff15;
+
+            font-family: sans-serif;
+            color-scheme: dark;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #000;
+            color: #fff;
+        }
+
+        main {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: var(--size-m);
+            padding: var(--size-m);
+            align-items: start;
+        }
+
+        @media (max-width: 900px) {
+            main {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        details {
+            user-select: none;
+            min-width: 0;
+            border: 1px solid var(--color-border);
+            border-radius: var(--border-radius);
+            padding: var(--size-m);
+            background-color: var(--color-panel);
+        }
+
+        summary {
+            cursor: pointer;
+            font-size: 1.1rem;
+            font-weight: bold;
+            list-style-position: inside;
+        }
+
+        details[open] summary {
+            margin-bottom: var(--size-m);
+        }
+
+        form {
+            min-width: 0;
+        }
+
+        label {
+            display: block;
+            margin-bottom: var(--size-m);
+        }
+
+        input,
+        select,
+        textarea {
+            display: block;
+            width: 100%;
+            min-width: 0;
+            margin-top: var(--size-s);
+            padding: var(--size-s);
+            border: 1px solid var(--color-border);
+            border-radius: var(--border-radius);
+            font: inherit;
+        }
+
+        select {
+            background-color: #000;
+            color: #fff;
+        }
+
+        option {
+            background-color: #000;
+            color: #fff;
+        }
+
+        textarea {
+            min-height: 72px;
+            resize: vertical;
+        }
+
+        .quantity_input {
+            display: flex;
+            align-items: center;
+            gap: var(--size-s);
+            margin-top: var(--size-s);
+            width: 100%;
+        }
+
+        .quantity_input button {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .quantity_input input {
+            flex: 1;
+            width: 0;
+            min-width: 0;
+            margin: 0;
+            text-align: center;
+        }
+
+        button {
+            padding: var(--size-s);
+            border: 1px solid var(--color-border);
+            border-radius: var(--border-radius);
+            color: inherit;
+            font: inherit;
+            cursor: pointer;
+        }
+
+        button:hover {
+            outline: 2px solid white;
+            outline-offset: 4px;
+        }
+
+        button[type="submit"] {
+            width: 100%;
+            border: none;
+            background-color: var(--color-accent);
+            color: #fff;
+            margin-top: var(--size-s);
+        }
+
+        button:disabled,
+        input:disabled,
+        select:disabled {
+            opacity: .5;
+            cursor: default;
+        }
+
+        .description {
+            color: #aaa;
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+
+        .status-log {
+            grid-column: 1 / -1;
+        }
+
+        .status-log summary {
+            font-size: 0.9rem;
+            font-weight: normal;
+        }
+
+        .status-log textarea {
+            min-height: 120px;
+            max-height: 180px;
+            margin-top: var(--size-s);
+            font-family: monospace;
+            font-size: 0.8rem;
+            resize: vertical;
+            background: #000;
+            color: #fff;
+            user-select: text;
+        }
+
+        .acciones {
+            grid-column: 1 / -1;
+            display: flex;
+            justify-content: flex-end;
+            gap: var(--size-s);
+        }
+
+        .acciones a {
+            padding: var(--size-s);
+            border: 1px solid var(--color-border);
+            border-radius: var(--border-radius);
+            color: inherit;
+            text-decoration: none;
+        }
+
+        .acciones a:hover {
+            outline: 2px solid white;
+            outline-offset: 4px;
+        }
+
+        .embed .acciones a {
+            display: none;
+        }
+
+        .item {
+            margin-top: var(--size-s);
+            padding: var(--size-s);
+            border: 1px solid var(--color-border);
+            border-radius: var(--border-radius);
+            background: transparent;
+        }
+
+        .item summary {
+            font-size: 1rem;
+            font-weight: bold;
+        }
+
+        .item[open] > summary {
+            margin-bottom: var(--size-s);
+        }
+
+        .stats {
+            color: #aaa;
+            font-size: 0.85rem;
+            line-height: 1.4;
+        }
+
+        .mono {
+            font-family: monospace;
+            font-size: 0.85em;
+        }
+
+        .muted {
+            color: #aaa;
+        }
+
+        .oculto {
+            display: none;
+        }
+
+        .fila {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: var(--size-s);
+        }
+
+        .tabla-scroll {
+            max-height: 220px;
+            overflow: auto;
+            border: 1px solid var(--color-border);
+            border-radius: var(--border-radius);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+
+        th,
+        td {
+            padding: 4px 6px;
+            border-bottom: 1px solid var(--color-border);
+            text-align: left;
+            vertical-align: top;
+            white-space: nowrap;
+        }
+
+        th {
+            color: #aaa;
+            font-weight: normal;
+        }
+
+        tr:last-child td {
+            border-bottom: 0;
+        }
+
+        .pequeno {
+            padding: 4px 6px;
+            font-size: 0.75rem;
+        }
+
+        @keyframes destacar {
+            0%, 25%, 50%, 75% {
+                box-shadow: inset 0 0 0 2px var(--color-accent);
+            }
+            100% {
+                box-shadow: inset 0 0 0 2px transparent;
+            }
+        }
+
+        tr.nuevo,
+        tr.nuevo td {
+            animation: destacar 3s ease-out;
+        }
+
+        .fila-datos {
+            grid-column: 1 / -1;
+            display: grid;
+            grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+            gap: var(--size-m);
+            align-items: start;
+        }
+
+        .secundarios {
+            grid-column: 1 / -1;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: var(--size-m);
+            align-items: start;
+        }
+
+        #nodo-bindings {
+            grid-column: 1 / -1;
+        }
+
+        @media (max-width: 900px) {
+            .fila-datos {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 700px) {
+            .secundarios {
+                grid-template-columns: 1fr;
+            }
+
+            #nodo-bindings {
+                grid-column: auto;
+            }
+        }
+
+        .resultado-ack {
+            color: var(--color-accent);
+            font-weight: bold;
+        }
+
+        .resultado-nack {
+            font-weight: bold;
+        }
+
+        pre {
+            max-height: 260px;
+            margin: var(--size-s) 0 0;
+            padding-top: var(--size-s);
+            overflow: auto;
+            border-top: 1px solid var(--color-border);
+            font-size: 0.8rem;
+            line-height: 1.4;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+
+<body>
+
+    <main>
+
+        <section class="acciones" aria-label="Acciones de RabbitMQ">
+            <button type="button" id="btn-reconectar">Reconectar</button>
+            <a id="rabbitmq-panel-link" target="_blank" rel="noreferrer">Panel RabbitMQ</a>
+            <a href="/admin/index.html" target="_blank" rel="noreferrer">Panel Kafka</a>
+        </section>
+
+        <details class="status-log" id="estado-panel" open>
+            <summary id="estado-resumen">Estado: listo</summary>
+            <textarea id="estado-log" readonly spellcheck="false"></textarea>
+        </details>
+
+                <!-- PRODUCTOR -->
+                <details id="nodo-productor" open>
+                    <summary>Productor</summary>
+
+                    <form id="form-pedido">
+                        <label for="cliente">
+                            Cliente
+                            <input type="text" id="cliente" placeholder="Ej. Ana"
+                                   autocomplete="off">
+                        </label>
+
+                        <label for="producto">
+                            Producto
+                            <select id="producto">
+                                <option value="" disabled selected>Selecciona</option>
+                                <option value="Teclado">Teclado</option>
+                                <option value="Ratón">Ratón</option>
+                                <option value="Monitor">Monitor</option>
+                                <option value="Auriculares">Auriculares</option>
+                                <option value="Notebook">Notebook</option>
+                                <option value="Webcam">Webcam</option>
+                            </select>
+                        </label>
+
+                        <label for="cantidad">
+                            Cantidad
+                            <div class="quantity_input">
+                                <button type="button" id="restar" aria-label="Disminuir">−</button>
+                                <input type="number" id="cantidad" value="1" step="1">
+                                <button type="button" id="sumar" aria-label="Aumentar">+</button>
+                            </div>
+                        </label>
+
+                        <button type="submit">Crear pedido</button>
+                    </form>
+
+                    <div class="fila" style="margin-top: var(--size-s);">
+                        <button type="button" id="btn-lote">Enviar 6 pedidos</button>
+                    </div>
+                </details>
+
+
+
+        <!-- CONSUMIDOR -->
+                <details id="nodo-consumer" open>
+                    <summary>Consumidor</summary>
+
+                    <div class="fila" style="justify-content: space-between;">
+                        <p class="stats" style="margin: 0;">
+                            <strong id="consumidor-estado">—</strong> ·
+                            <span id="consumidor-activos">0</span> consumidores
+                        </p>
+                        <button type="button" id="btn-consumidor">Encender</button>
+                    </div>
+
+                    <form id="form-consumir" style="margin-top: var(--size-m);">
+                        <label for="consumir-cola">
+                            Cola
+                            <select id="consumir-cola">
+                                <option value="pedidos.cola">pedidos.cola</option>
+                                <option value="pedidos.retry.cola">pedidos.retry.cola</option>
+                            </select>
+                        </label>
+
+                        <label for="consumir-mensaje">
+                            Mensaje
+                            <select id="consumir-mensaje">
+                                <option value="">No hay mensajes</option>
+                            </select>
+                        </label>
+
+                        <label for="consumir-accion">
+                            Acción
+                            <select id="consumir-accion">
+                                <option value="">Consumir normal</option>
+                                <option value="rechazado">Error permanente (DLQ)</option>
+                                <option value="requeue">Error temporal (reintento)</option>
+                                <option value="timeout">Timeout (agota reintentos)</option>
+                            </select>
+                        </label>
+
+                        <button type="submit">Consumir</button>
+                    </form>
+
+                    <p class="stats oculto" id="consumir-ayuda">
+                        Apaga el consumidor para consumir manualmente.
+                    </p>
+
+                    <details class="item" id="nodo-acknack" open>
+                        <summary>ACK / NACK</summary>
+
+                        <p class="stats" style="margin-top: 0;">
+                            <strong id="ack-total">0</strong> ACK ·
+                            <strong id="nack-total">0</strong> NACK
+                        </p>
+
+                        <div class="tabla-scroll">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Pedido</th>
+                                        <th>Cliente</th>
+                                        <th>Resultado</th>
+                                        <th>Detalle</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tabla-acknack">
+                                    <tr>
+                                        <td colspan="4" class="muted">Aún no hay resultados.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </details>
+                </details>
+
+
+
+        <section class="fila-datos" aria-label="DLQ y colas">
+
+        <details id="nodo-dlq" open>
+                            <summary>DLQ</summary>
+
+                            <p class="stats"><strong id="dlq-total">0</strong> mensajes</p>
+
+                            <div class="tabla-scroll">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Pedido</th>
+                                            <th>Cliente</th>
+                                            <th>Motivo</th>
+                                            <th>Reintentos</th>
+                                            <th>Acciones</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tabla-dlq">
+                                        <tr>
+                                            <td colspan="6" class="muted">No hay mensajes en la DLQ.</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div class="fila" style="margin-top: var(--size-s);">
+                                <button type="button" id="btn-refrescar-dlq">Refrescar</button>
+                                <button type="button" id="btn-purgar-dlq">Vaciar DLQ</button>
+                            </div>
+
+                            <pre id="detalle-dlq" class="oculto"></pre>
+                        </details>
+
+        <!-- COLAS -->
+                <details id="nodo-cola" open class="tabla-nodo">
+                    <summary>Colas</summary>
+
+                    <p class="stats">
+                        <strong id="cola-ready">0</strong> en pedidos.cola ·
+                        <strong id="retry-ready">0</strong> en pedidos.retry.cola ·
+                        <strong id="cola-consumers">0</strong> consumidores
+                    </p>
+
+                    <label for="cola-seleccionada">
+                        Cola
+                        <select id="cola-seleccionada">
+                            <option value="pedidos.cola">pedidos.cola</option>
+                            <option value="pedidos.retry.cola">pedidos.retry.cola</option>
+                        </select>
+                    </label>
+
+                    <div class="tabla-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Pedido</th>
+                                    <th>Cliente</th>
+                                    <th>Producto</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-cola">
+                                <tr>
+                                    <td colspan="3" class="muted">No hay mensajes en esta cola.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <button type="button" id="btn-refrescar-cola"
+                            style="margin-top: var(--size-s);">Refrescar</button>
+                </details>
+
+        </section>
+
+        <section class="secundarios" aria-label="Referencias de RabbitMQ">
+
+            <!-- EXCHANGE -->
+                    <details id="nodo-exchange" open class="tabla-nodo">
+                        <summary>Exchange</summary>
+
+                        <div class="tabla-scroll">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Exchange</th>
+                                        <th>Routing key</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><span class="mono">pedidos.exchange</span></td>
+                                        <td><span class="mono">pedidos.nuevo</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td><span class="mono">pedidos.dlx</span></td>
+                                        <td><span class="mono">pedidos.error</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td><span class="mono">pedidos.retry.exchange</span></td>
+                                        <td><span class="mono">pedidos.retry</span></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </details>
+
+
+
+            <details id="nodo-dlx" open>
+                                <summary>DLX</summary>
+
+                                <div class="tabla-scroll">
+                                    <table>
+                                        <thead>
+                                            <tr>
+                                                <th>Exchange</th>
+                                                <th>Routing key</th>
+                                                <th>DLQ</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td><span class="mono">pedidos.dlx</span></td>
+                                                <td><span class="mono">pedidos.error</span></td>
+                                                <td><span class="mono">pedidos.dlq</span></td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </details>
+
+
+
+            <!-- BINDINGS -->
+                    <details id="nodo-bindings" open class="tabla-nodo">
+                        <summary>Bindings</summary>
+
+                        <div class="tabla-scroll">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Exchange</th>
+                                        <th>Cola</th>
+                                        <th>Routing key</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><span class="mono">pedidos.exchange</span></td>
+                                        <td><span class="mono">pedidos.cola</span></td>
+                                        <td><span class="mono">pedidos.nuevo</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td><span class="mono">pedidos.dlx</span></td>
+                                        <td><span class="mono">pedidos.dlq</span></td>
+                                        <td><span class="mono">pedidos.error</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td><span class="mono">pedidos.retry.exchange</span></td>
+                                        <td><span class="mono">pedidos.retry.cola</span></td>
+                                        <td><span class="mono">pedidos.retry</span></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </details>
+
+
+
+        </section>
+
+    </main>
+
+    <script>
+        const $ = (id) => document.getElementById(id);
+
+        const hostname = window.location.hostname || "localhost";
+        const codespacesHostname = hostname.replace(
+            /-\d+\.app\.github\.dev$/,
+            "-15672.app.github.dev"
+        );
+        $("rabbitmq-panel-link").href = codespacesHostname !== hostname
+            ? `https://${codespacesHostname}`
+            : `http://${hostname}:15672`;
+
+        const estadoResumen = $("estado-resumen");
+        const estadoLog = $("estado-log");
+        const tablaDlq = $("tabla-dlq");
+        const detalleDlq = $("detalle-dlq");
+        const tablaAckNack = $("tabla-acknack");
+        const ackTotal = $("ack-total");
+        const nackTotal = $("nack-total");
+
+        let cargandoMetricas = false;
+        let cargandoDlq = false;
+        let cargandoMensajes = false;
+        let mensajeSeleccionado = "";
+
+        const destacadosCola = new Map();
+        const destacadosDlq = new Map();
+        const destacadosResultados = new Map();
+        const idsResultados = new Set();
+        const resultados = [];
+
+        let ackContador = 0;
+        let nackContador = 0;
+
+        function esc(valor) {
+            return String(valor ?? "").replace(/[&<>"']/g, (caracter) => ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;"
+            })[caracter]);
+        }
+
+        function horaActual() {
+            return new Intl.DateTimeFormat("es-CL", {
+                hour: "2-digit",
+                minute: "2-digit",
+                second: "2-digit"
+            }).format(new Date());
+        }
+
+        function registrar(texto, tipo = "UI", actualizarResumen = true) {
+            const mensaje = String(texto ?? "");
+            if (actualizarResumen) {
+                estadoResumen.textContent = mensaje || "Estado: listo";
+            }
+            estadoLog.value += `${horaActual()} [${tipo}] ${mensaje}\n`;
+
+            const lineas = estadoLog.value.split("\n");
+            if (lineas.length > 300) {
+                estadoLog.value = lineas.slice(-300).join("\n");
+            }
+            estadoLog.scrollTop = estadoLog.scrollHeight;
+        }
+
+        function mostrarEstado(texto) {
+            registrar(texto, "UI");
+        }
+
+        function registrarEvento(evento) {
+            if (!evento || !evento.mensaje) {
+                return;
+            }
+            const consumidor = evento.datos?.consumidor
+                ? ` · ${evento.datos.consumidor}`
+                : "";
+            const actualizarResumen = evento.tipo !== "CONECTADO";
+            registrar(`${evento.mensaje}${consumidor}`,
+                evento.tipo || "EVENTO", actualizarResumen);
+            registrarResultado(evento);
+        }
+
+        function clasificarResultado(evento) {
+            switch (evento.tipo) {
+                case "ACK":
+                    return { esAck: true, detalle: "Procesado" };
+                case "DUPLICADO_IGNORADO":
+                    return { esAck: true, detalle: "Duplicado" };
+                case "NACK_DLQ":
+                    return { esAck: false, detalle: "→ DLQ" };
+                case "ERROR_TEMPORAL":
+                    // El original se confirma con ACK; la copia se programa
+                    // en pedidos.retry.cola. El detalle conserva el reintento.
+                    return { esAck: true, detalle: "→ reintento" };
+                case "REINTENTOS_AGOTADOS":
+                    return { esAck: false, detalle: "→ DLQ" };
+                default:
+                    return null;
+            }
+        }
+
+        function registrarResultado(evento) {
+            const clasificacion = clasificarResultado(evento);
+            if (!clasificacion) {
+                return;
+            }
+
+            const clave = String(
+                evento.id
+                ?? `${evento.tipo}-${evento.fecha}-${evento.mensaje}`
+            );
+            if (idsResultados.has(clave)) {
+                return;
+            }
+            idsResultados.add(clave);
+
+            if (clasificacion.esAck) {
+                ackContador++;
+            } else {
+                nackContador++;
+            }
+
+            resultados.unshift({
+                clave,
+                pedido: evento.datos?.pedidoId ?? "—",
+                cliente: evento.datos?.cliente ?? "—",
+                esAck: clasificacion.esAck,
+                detalle: clasificacion.detalle
+            });
+            if (resultados.length > 20) {
+                resultados.pop();
+            }
+
+            renderResultados();
+        }
+
+        function renderResultados() {
+            ackTotal.textContent = ackContador;
+            nackTotal.textContent = nackContador;
+
+            if (resultados.length === 0) {
+                tablaAckNack.innerHTML =
+                    '<tr><td colspan="4" class="muted">Aún no hay resultados.</td></tr>';
+                return;
+            }
+
+            const anteriores = new Set(
+                [...tablaAckNack.querySelectorAll("tr[data-clave]")]
+                    .map((fila) => fila.dataset.clave)
+            );
+            const ahora = Date.now();
+
+            tablaAckNack.innerHTML = resultados.map((resultado) => {
+                if (!anteriores.has(resultado.clave)) {
+                    destacadosResultados.set(resultado.clave, ahora);
+                }
+
+                const destacar = destacadosResultados.has(resultado.clave)
+                    && (ahora - destacadosResultados.get(resultado.clave) < 3000);
+                if (!destacar) {
+                    destacadosResultados.delete(resultado.clave);
+                }
+
+                return `
+                    <tr data-clave="${esc(resultado.clave)}" class="${destacar ? "nuevo" : ""}">
+                        <td>${esc(resultado.pedido)}</td>
+                        <td>${esc(resultado.cliente)}</td>
+                        <td class="${resultado.esAck ? "resultado-ack" : "resultado-nack"}">
+                            ${resultado.esAck ? "✓ ACK" : "× NACK"}
+                        </td>
+                        <td>${esc(resultado.detalle)}</td>
+                    </tr>
+                `;
+            }).join("");
+        }
+
+        async function api(url, opciones = {}) {
+            const respuesta = await fetch(url, {
+                headers: {
+                    "Content-Type": "application/json",
+                    ...(opciones.headers || {})
+                },
+                ...opciones
+            });
+
+            const texto = await respuesta.text();
+            let datos = null;
+
+            if (texto) {
+                try {
+                    datos = JSON.parse(texto);
+                } catch {
+                    datos = texto;
+                }
+            }
+
+            if (!respuesta.ok) {
+                throw new Error(
+                    datos?.mensaje
+                    || datos?.error
+                    || (typeof datos === "string" ? datos : `HTTP ${respuesta.status}`)
+                );
+            }
+
+            return datos;
+        }
+
+        function enviar(url, payload) {
+            return api(url, {
+                method: "POST",
+                body: JSON.stringify(payload)
+            });
+        }
+
+        async function conBoton(boton, tarea) {
+            if (!boton) {
+                return tarea();
+            }
+            const texto = boton.textContent;
+            boton.disabled = true;
+            boton.textContent = "Procesando...";
+            try {
+                return await tarea();
+            } finally {
+                boton.disabled = false;
+                boton.textContent = texto;
+            }
+        }
+
+        // ---------------------------------------------------------
+        // Estado de las colas
+        // ---------------------------------------------------------
+        async function cargarMetricas() {
+            if (cargandoMetricas) {
+                return;
+            }
+            cargandoMetricas = true;
+
+            try {
+                const m = await api("/api/metricas");
+                const principal = m.colas.find((c) => c.rol === "principal") || {};
+                const retry = m.colas.find((c) => c.rol === "reintentos") || {};
+
+                $("cola-ready").textContent = principal.ready ?? 0;
+                $("retry-ready").textContent = retry.ready ?? 0;
+                $("cola-consumers").textContent = principal.consumidores ?? 0;
+                $("consumidor-activos").textContent = principal.consumidores ?? 0;
+            } catch {
+                // Sin conexión: los contadores quedan como estaban.
+            } finally {
+                cargandoMetricas = false;
+            }
+        }
+
+        // ---------------------------------------------------------
+        // Tabla de la cola seleccionada
+        // ---------------------------------------------------------
+        async function cargarCola() {
+            const cola = $("cola-seleccionada").value;
+            const cuerpo = $("tabla-cola");
+
+            try {
+                const anteriores = new Set(
+                    [...cuerpo.querySelectorAll("tr[data-id]")]
+                        .map((fila) => fila.dataset.id)
+                );
+
+                const data = await api(
+                    `/api/colas/mensajes?cola=${encodeURIComponent(cola)}`);
+                const mensajes = data.mensajes || [];
+
+                if (mensajes.length === 0) {
+                    cuerpo.innerHTML =
+                        '<tr><td colspan="3" class="muted">No hay mensajes en esta cola.</td></tr>';
+                    return;
+                }
+
+                const ahora = Date.now();
+                cuerpo.innerHTML = mensajes.map((m) => {
+                    if (!anteriores.has(m.id)) {
+                        destacadosCola.set(m.id, ahora);
+                    }
+                    const destacar = destacadosCola.has(m.id)
+                        && (ahora - destacadosCola.get(m.id) < 3000);
+                    if (!destacar) {
+                        destacadosCola.delete(m.id);
+                    }
+
+                    return `
+                        <tr data-id="${esc(m.id)}" class="${destacar ? "nuevo" : ""}">
+                            <td>${esc(m.pedidoId ?? "—")}</td>
+                            <td>${esc(m.cliente ?? "—")}</td>
+                            <td>${esc(m.producto ?? "—")}</td>
+                        </tr>
+                    `;
+                }).join("");
+            } catch {
+                cuerpo.innerHTML =
+                    '<tr><td colspan="3" class="muted">No se pudo leer la cola.</td></tr>';
+            }
+        }
+
+        // ---------------------------------------------------------
+        // Consumidor: encender/apagar y consumo manual
+        // ---------------------------------------------------------
+        async function cargarMensajesConsumir() {
+            if (cargandoMensajes) {
+                return;
+            }
+            cargandoMensajes = true;
+
+            const cola = $("consumir-cola").value;
+            const select = $("consumir-mensaje");
+
+            try {
+                const data = await api(
+                    `/api/colas/mensajes?cola=${encodeURIComponent(cola)}`);
+                const mensajes = data.mensajes || [];
+
+                if (mensajes.length === 0) {
+                    select.innerHTML = '<option value="">No hay mensajes</option>';
+                    mensajeSeleccionado = "";
+                    return;
+                }
+
+                select.innerHTML = mensajes.map((m) => `
+                    <option value="${esc(m.id)}">
+                        ${esc(`#${m.pedidoId ?? "—"} · ${m.cliente ?? "—"} · ${m.producto ?? "—"}`)}
+                    </option>
+                `).join("");
+
+                if (mensajeSeleccionado
+                        && [...select.options].some((o) => o.value === mensajeSeleccionado)) {
+                    select.value = mensajeSeleccionado;
+                } else {
+                    mensajeSeleccionado = select.value;
+                }
+            } catch {
+                select.innerHTML = '<option value="">No se pudo leer la cola</option>';
+                mensajeSeleccionado = "";
+            } finally {
+                cargandoMensajes = false;
+            }
+        }
+
+        function actualizarEstadoConsumidor(encendido) {
+            $("consumidor-estado").textContent = encendido ? "Encendido" : "Apagado";
+            $("btn-consumidor").textContent = encendido ? "Apagar" : "Encender";
+
+            const form = $("form-consumir");
+            form.querySelectorAll("select, button").forEach((elemento) => {
+                elemento.disabled = encendido;
+            });
+
+            $("consumir-ayuda").classList.toggle("oculto", !encendido);
+        }
+
+        async function cargarEstadoConsumidor() {
+            try {
+                const respuesta = await api("/api/consumidor/estado");
+                actualizarEstadoConsumidor(respuesta.encendido);
+            } catch {
+                actualizarEstadoConsumidor(false);
+            }
+        }
+
+        async function alternarConsumidor() {
+            const encendido = $("consumidor-estado").textContent === "Encendido";
+            const boton = $("btn-consumidor");
+            const endpoint = encendido
+                ? "/api/consumidor/apagar"
+                : "/api/consumidor/encender";
+
+            boton.disabled = true;
+            try {
+                const respuesta = await enviar(endpoint, {});
+                actualizarEstadoConsumidor(respuesta.encendido);
+                mostrarEstado(respuesta.mensaje);
+                await Promise.allSettled([
+                    cargarMetricas(),
+                    cargarCola(),
+                    cargarMensajesConsumir()
+                ]);
+            } catch (error) {
+                mostrarEstado(`Error: ${error.message}`);
+            } finally {
+                boton.disabled = false;
+            }
+        }
+
+        // ---------------------------------------------------------
+        // Historial de eventos / SSE
+        // ---------------------------------------------------------
+        async function cargarHistorialEventos() {
+            try {
+                const historial = await api("/api/eventos");
+                historial.slice().reverse().forEach(registrarEvento);
+            } catch {
+                // El SSE seguirá actualizando el log.
+            }
+        }
+
+        function conectarSse() {
+            if (!window.EventSource) {
+                return;
+            }
+
+            const fuente = new EventSource("/api/eventos/stream");
+
+            fuente.addEventListener("evento", (mensaje) => {
+                try {
+                    registrarEvento(JSON.parse(mensaje.data));
+                } catch {
+                    // Ignorar un evento inválido.
+                }
+            });
+        }
+
+        // ---------------------------------------------------------
+        // DLQ
+        // ---------------------------------------------------------
+        async function cargarDlq(forzar = false) {
+            if (cargandoDlq) {
+                return;
+            }
+            cargandoDlq = true;
+
+            try {
+                const anteriores = new Set(
+                    [...tablaDlq.querySelectorAll("tr[data-id]")]
+                        .map((fila) => fila.dataset.id)
+                );
+
+                const respuesta = await api("/api/dlq");
+                const mensajes = respuesta.mensajes || [];
+                $("dlq-total").textContent = mensajes.length;
+
+                if (mensajes.length === 0) {
+                    tablaDlq.innerHTML =
+                        '<tr><td colspan="6" class="muted">No hay mensajes en la DLQ.</td></tr>';
+                    detalleDlq.classList.add("oculto");
+                    return;
+                }
+
+                const ahora = Date.now();
+                tablaDlq.innerHTML = mensajes.map((m) => {
+                    if (!anteriores.has(m.id)) {
+                        destacadosDlq.set(m.id, ahora);
+                    }
+                    const destacar = destacadosDlq.has(m.id)
+                        && (ahora - destacadosDlq.get(m.id) < 3000);
+                    if (!destacar) {
+                        destacadosDlq.delete(m.id);
+                    }
+
+                    return `
+                        <tr data-id="${esc(m.id)}" class="${destacar ? "nuevo" : ""}">
+                            <td class="mono">${esc(m.id)}</td>
+                            <td>${esc(m.pedidoId ?? "—")}</td>
+                            <td>${esc(m.cliente ?? "—")}</td>
+                            <td>${esc(m.motivo)}</td>
+                            <td>${esc(m.reintentos ?? 0)}</td>
+                            <td>
+                                <div class="fila">
+                                    <button type="button" class="pequeno"
+                                            data-accion="inspeccionar" data-id="${esc(m.id)}">
+                                        Inspeccionar
+                                    </button>
+                                    <button type="button" class="pequeno"
+                                            data-accion="reprocesar" data-id="${esc(m.id)}">
+                                        Reprocesar
+                                    </button>
+                                    <button type="button" class="pequeno"
+                                            data-accion="descartar" data-id="${esc(m.id)}">
+                                        Descartar
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join("");
+            } catch {
+                tablaDlq.innerHTML =
+                    '<tr><td colspan="6" class="muted">No se pudo consultar la DLQ.</td></tr>';
+            } finally {
+                cargandoDlq = false;
+            }
+        }
+
+        async function ejecutarAccionDlq(boton) {
+            const id = boton.dataset.id;
+            const accion = boton.dataset.accion;
+
+            mostrarEstado(`Ejecutando "${accion}" sobre ${id}...`);
+
+            try {
+                const respuesta = await enviar("/api/dlq/accion", {
+                    mensajeDlq: id,
+                    accionDlq: accion
+                });
+
+                if (accion === "inspeccionar") {
+                    detalleDlq.textContent = JSON.stringify(respuesta.detalle, null, 2);
+                    detalleDlq.classList.remove("oculto");
+                    mostrarEstado(respuesta.mensaje);
+                    await cargarMetricas();
+                } else {
+                    detalleDlq.classList.add("oculto");
+                    mostrarEstado(respuesta.mensaje);
+                    await Promise.allSettled([cargarDlq(true), cargarMetricas()]);
+                }
+            } catch (error) {
+                mostrarEstado(`Error: ${error.message}`);
+            }
+        }
+
+        async function purgarDlq() {
+            if (!confirm("¿Vaciar la DLQ? Se eliminan todos los mensajes fallidos.")) {
+                return;
+            }
+
+            try {
+                const respuesta = await enviar("/api/dlq/purgar", {});
+                mostrarEstado(`${respuesta.mensaje}. Eliminados: ${respuesta.eliminados ?? 0}`);
+                await Promise.allSettled([cargarDlq(true), cargarMetricas()]);
+            } catch (error) {
+                mostrarEstado(`Error: ${error.message}`);
+            }
+        }
+
+        // ---------------------------------------------------------
+        // Formularios
+        // ---------------------------------------------------------
+        $("sumar").addEventListener("click", () => {
+            const valor = Number($("cantidad").value) || 1;
+            $("cantidad").value = valor + 1;
+        });
+
+        $("restar").addEventListener("click", () => {
+            const valor = Number($("cantidad").value) || 0;
+            $("cantidad").value = valor - 1;
+        });
+
+        $("cantidad").addEventListener("change", () => {
+            const valor = Number($("cantidad").value);
+            if (!Number.isInteger(valor)) {
+                $("cantidad").value = 0;
+            }
+        });
+
+        $("form-pedido").addEventListener("submit", async (evento) => {
+            evento.preventDefault();
+            const boton = evento.submitter || evento.target.querySelector("button[type=submit]");
+
+            await conBoton(boton, async () => {
+                try {
+                    const pedido = {
+                        pedidoId: Date.now(),
+                        cliente: $("cliente").value.trim(),
+                        producto: $("producto").value,
+                        cantidad: Number($("cantidad").value),
+                        estado: "PENDIENTE",
+                        intentos: 0
+                    };
+                    const respuesta = await enviar("/api/mensajes/publicar", {
+                        exchange: "pedidos.exchange",
+                        routingKey: "pedidos.nuevo",
+                        mensaje: JSON.stringify(pedido)
+                    });
+
+                    mostrarEstado(
+                        `Pedido publicado por el productor en ${respuesta.exchange} `
+                        + `(${respuesta.routingKey}). messageId: ${respuesta.messageId}`
+                    );
+
+                    evento.target.reset();
+                    $("cantidad").value = 1;
+                    await Promise.allSettled([
+                        cargarMetricas(),
+                        cargarCola(),
+                        cargarMensajesConsumir()
+                    ]);
+                } catch (error) {
+                    mostrarEstado(`Error: ${error.message}`);
+                }
+            });
+        });
+
+        $("btn-lote").addEventListener("click", async (evento) => {
+            const boton = evento.currentTarget;
+
+            await conBoton(boton, async () => {
+                try {
+                    const respuesta = await enviar("/api/demo/lote", { cantidad: 6 });
+                    mostrarEstado(`${respuesta.cantidad} pedidos publicados.`);
+                    await Promise.allSettled([
+                        cargarMetricas(),
+                        cargarCola(),
+                        cargarMensajesConsumir()
+                    ]);
+                } catch (error) {
+                    mostrarEstado(`Error: ${error.message}`);
+                }
+            });
+        });
+
+        $("form-consumir").addEventListener("submit", async (evento) => {
+            evento.preventDefault();
+            const boton = evento.submitter || evento.target.querySelector("button[type=submit]");
+            const mensajeId = $("consumir-mensaje").value;
+
+            if (!mensajeId) {
+                mostrarEstado("Selecciona un mensaje de la cola.");
+                return;
+            }
+
+            await conBoton(boton, async () => {
+                try {
+                    const respuesta = await enviar("/api/consumidor/consumir", {
+                        cola: $("consumir-cola").value,
+                        mensajeId: mensajeId,
+                        tipoError: $("consumir-accion").value
+                    });
+
+                    mostrarEstado(`${respuesta.mensaje} (${respuesta.accion})`);
+
+                    setTimeout(() => {
+                        cargarMetricas();
+                        cargarCola();
+                        cargarMensajesConsumir();
+                        cargarDlq(true);
+                    }, 900);
+                } catch (error) {
+                    mostrarEstado(`Error: ${error.message}`);
+                }
+            });
+        });
+
+        $("btn-refrescar-cola").addEventListener("click", async (evento) => {
+            const boton = evento.currentTarget;
+            await conBoton(boton, async () => {
+                await Promise.allSettled([
+                    cargarMetricas(),
+                    cargarCola(),
+                    cargarMensajesConsumir()
+                ]);
+                mostrarEstado("Colas actualizadas.");
+            });
+        });
+
+        $("cola-seleccionada").addEventListener("change", cargarCola);
+        $("consumir-cola").addEventListener("change", () => {
+            mensajeSeleccionado = "";
+            cargarMensajesConsumir();
+        });
+        $("consumir-mensaje").addEventListener("change", () => {
+            mensajeSeleccionado = $("consumir-mensaje").value;
+        });
+        $("btn-consumidor").addEventListener("click", alternarConsumidor);
+
+        tablaDlq.addEventListener("click", (evento) => {
+            const boton = evento.target.closest("button[data-accion]");
+            if (!boton) {
+                return;
+            }
+            ejecutarAccionDlq(boton);
+        });
+
+        $("btn-refrescar-dlq").addEventListener("click", async (evento) => {
+            const boton = evento.currentTarget;
+            await conBoton(boton, async () => {
+                await cargarDlq(true);
+                mostrarEstado("Lista de la DLQ actualizada.");
+            });
+        });
+
+        $("btn-purgar-dlq").addEventListener("click", purgarDlq);
+
+        $("btn-reconectar").addEventListener("click", async (evento) => {
+            const boton = evento.currentTarget;
+            await conBoton(boton, async () => {
+                try {
+                    const respuesta = await enviar("/api/configuracion/reconectar", {});
+                    mostrarEstado(respuesta.mensaje);
+                    await Promise.allSettled([
+                        cargarMetricas(),
+                        cargarCola(),
+                        cargarMensajesConsumir(),
+                        cargarEstadoConsumidor()
+                    ]);
+                } catch (error) {
+                    mostrarEstado(`Error: ${error.message}`);
+                }
+            });
+        });
+
+        // ---------------------------------------------------------
+        // Arranque
+        // ---------------------------------------------------------
+        cargarMetricas();
+        cargarCola();
+        cargarMensajesConsumir();
+        cargarEstadoConsumidor();
+        cargarDlq();
+        cargarHistorialEventos().finally(conectarSse);
+
+        setInterval(() => {
+            cargarMetricas();
+            cargarCola();
+            cargarMensajesConsumir();
+        }, 3000);
+
+        setInterval(cargarDlq, 5000);
+    </script>
+
+    <script>
+        if (window.self !== window.top) {
+            document.body.classList.add("embed");
+        }
+    </script>
+</body>
+
+</html>
