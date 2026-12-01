@@ -692,7 +692,17 @@ document.addEventListener("DOMContentLoaded", () => {
             btnMapaConsumidores.classList.toggle("peligro", consumidoresPausados);
             mapaEstado.textContent = consumidoresPausados
                 ? "Consumidores pausados: publica eventos y observa cómo crece el lag."
-                : "Consumidores reanudados: el lag debería bajar.";
+                : "Consumidores reanudados: las cartas retenidas empiezan a salir.";
+
+            if (!consumidoresPausados) {
+                // Red de seguridad: si un mensaje no puede procesarse, su carta
+                // no debe quedar retenida para siempre.
+                setTimeout(() => {
+                    sobresRetenidos.clear();
+                    setTimeout(cargarMapa, 500);
+                }, 12000);
+            }
+
             await cargarMapa();
             setTimeout(cargarMapa, 5000);
         } catch (error) {
