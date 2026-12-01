@@ -800,3 +800,22 @@
                 background: #080808;
             }
         }
+
+        .mapa-particion.replica {
+            border-color: #333;
+            background: #050505;
+            opacity: .72;
+        }
+
+        .mapa-particion.replica strong {
+            color: #aaa;
+        }
+
+        .mapa-subtitulo {
+            display: block;
+            margin-top: 6px;
+            color: #777;
+            font-size: 0.62rem;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+        }

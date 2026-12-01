@@ -559,25 +559,35 @@ document.addEventListener("DOMContentLoaded", () => {
         return topico === "pedidos-creados" ? "creados" : "alertas";
     }
 
-    function pintarChipMapa(chip, p) {
+    function pintarChipMapa(chip, p, esLider = true) {
         chip.replaceChildren();
-        chip.id = `mapa-part-${slugMapa(p.topico)}-${p.particion}`;
+        chip.className = esLider ? "mapa-particion" : "mapa-particion replica";
+        chip.id = esLider
+            ? `mapa-part-${slugMapa(p.topico)}-${p.particion}`
+            : "";
         chip.dataset.topico = p.topico;
         chip.dataset.particion = String(p.particion);
 
         const nombre = document.createElement("strong");
         nombre.append(document.createTextNode(
             `${etiquetaTopicoMapa(p.topico)} P${p.particion} `));
-        const corona = document.createElement("span");
-        corona.className = "corona";
-        corona.textContent = "👑";
-        nombre.append(corona, document.createTextNode(` B${p.lider}`));
+
+        if (esLider) {
+            const corona = document.createElement("span");
+            corona.className = "corona";
+            corona.textContent = "👑";
+            nombre.append(corona, document.createTextNode(` B${p.lider}`));
+        } else {
+            nombre.append(document.createTextNode("· réplica"));
+        }
 
         const replicas = Array.isArray(p.replicas)
             ? p.replicas.map((id) => `B${id}`).join(" · ")
             : "—";
         const detalle = document.createElement("small");
-        detalle.textContent = `réplicas ${replicas} · offset ${p.currentOffset}/${p.logEndOffset} · lag ${p.lag}`;
+        detalle.textContent = esLider
+            ? `réplicas ${replicas} · offset ${p.currentOffset}/${p.logEndOffset} · lag ${p.lag}`
+            : `líder B${p.lider} · offset ${p.currentOffset}/${p.logEndOffset}`;
 
         chip.append(nombre, detalle);
     }
@@ -718,6 +728,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         const porBroker = new Map(brokers.brokers.map((b) => [b.id, []]));
+        const replicasPorBroker = new Map(brokers.brokers.map((b) => [b.id, []]));
 
         for (const t of [
             { nombre: "pedidos-creados", datos: creados },
@@ -742,6 +753,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (lista) {
                     lista.push(item);
                 }
+                for (const replicaId of item.replicas || []) {
+                    if (replicaId === lider) continue;
+                    const replicasBroker = replicasPorBroker.get(replicaId);
+                    if (replicasBroker) {
+                        replicasBroker.push(item);
+                    }
+                }
             }
         }
 
@@ -762,17 +780,33 @@ document.addEventListener("DOMContentLoaded", () => {
             }
             card.appendChild(titulo);
 
-            const particiones = porBroker.get(broker.id) || [];
-            if (!particiones.length) {
+            const lideradas = (porBroker.get(broker.id) || [])
+                .sort((a, b) => a.topico.localeCompare(b.topico) || a.particion - b.particion);
+            const replicas = (replicasPorBroker.get(broker.id) || [])
+                .sort((a, b) => a.topico.localeCompare(b.topico) || a.particion - b.particion);
+
+            if (!lideradas.length && !replicas.length) {
                 const vacio = document.createElement("small");
-                vacio.textContent = "Sin liderazgo";
+                vacio.textContent = "Sin datos";
                 card.appendChild(vacio);
             }
 
-            for (const p of particiones) {
+            for (const p of lideradas) {
                 const chip = document.createElement("div");
-                chip.className = "mapa-particion";
-                pintarChipMapa(chip, p);
+                pintarChipMapa(chip, p, true);
+                card.appendChild(chip);
+            }
+
+            if (replicas.length) {
+                const subtitulo = document.createElement("small");
+                subtitulo.className = "mapa-subtitulo";
+                subtitulo.textContent = "Réplicas (sin corona)";
+                card.appendChild(subtitulo);
+            }
+
+            for (const p of replicas) {
+                const chip = document.createElement("div");
+                pintarChipMapa(chip, p, false);
                 card.appendChild(chip);
             }
 

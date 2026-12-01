@@ -157,7 +157,8 @@
             Cada carta se detiene 3 segundos dentro de la partición y luego sigue
             al consumer/dashboard. Un pedido genera varios eventos (creado, procesado,
             error); por eso verás más cartas que pedidos. La corona 👑 marca el líder
-            y cada partición muestra sus réplicas. El failover real detiene el broker
+            y cada partición muestra sus réplicas. La corona 👑 indica la copia líder;
+            los chips grises son réplicas. El failover real detiene el broker
             líder durante 15 segundos para que Kafka elija otra réplica; luego el broker
             vuelve automáticamente.
         </p>
