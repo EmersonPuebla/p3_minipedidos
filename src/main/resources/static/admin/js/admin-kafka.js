@@ -897,8 +897,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const miembros = (grupoCreados?.cantidadMiembros || 0)
             + (grupoAlertas?.cantidadMiembros || 0);
+        const lagTotal = Array.from(mapaParticiones.values())
+            .reduce((total, p) => total + (p.lag || 0), 0);
         if (mapaConsumidorDetalle) {
-            mapaConsumidorDetalle.textContent = `${miembros} consumidores · 2 grupos`;
+            mapaConsumidorDetalle.textContent = consumidoresPausados
+                ? `pausados · lag ${lagTotal}`
+                : `${miembros} consumidores · 2 grupos · lag ${lagTotal}`;
         }
         poblarSelectMapa();
         mapaEstado.textContent = "Mapa actualizado";
