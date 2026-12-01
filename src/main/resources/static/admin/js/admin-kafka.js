@@ -32,6 +32,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const puntoKafka = document.getElementById("punto-kafka");
     const estadoKafka = document.getElementById("estado-kafka");
     const bootstrapServers = document.getElementById("bootstrap-servers");
+    const eventosKafka = document.getElementById("eventos-kafka");
+    const btnBitacora = document.getElementById("btn-refrescar-bitacora");
 
     const OPERACIONES_ESCRITURA = ["crear", "retencion", "eliminar"];
 
@@ -260,7 +262,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 detalle.textContent = JSON.stringify(nombres, null, 2);
                 await cargarTopicos();
             } else if (seleccion === "consultar") {
-                cabeceraDe("Tópico / partición", "Líder · réplicas", "ISR");
+                cabeceraDe("Tópico / partición", "Líder · réplicas", "Copias al día (ISR)");
                 const datos = await consultarGET(
                     `${API}/topicos/${encodeURIComponent(obtenerNombreTopico())}`);
                 for (const p of datos.particiones) {
@@ -347,6 +349,89 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
+    function esEventoKafka(evento) {
+        const tipo = String(evento?.tipo || "").toUpperCase();
+        return tipo.startsWith("KAFKA") || Boolean(evento?.datos?.tipoEvento);
+    }
+
+    function crearTarjetaEvento(evento) {
+        const datos = evento.datos || {};
+        const tarjeta = document.createElement("article");
+        tarjeta.className = "evento-kafka";
+
+        const meta = document.createElement("div");
+        meta.className = "meta";
+
+        const tipo = document.createElement("span");
+        tipo.className = "tipo";
+        tipo.textContent = datos.tipoEvento || evento.tipo;
+        meta.appendChild(tipo);
+
+        const partes = [];
+        if (datos.topico) partes.push(datos.topico);
+        if (datos.particion !== undefined) partes.push(`P${datos.particion}`);
+        if (datos.offset !== undefined) partes.push(`offset ${datos.offset}`);
+        if (datos.clave) partes.push(`clave ${datos.clave}`);
+        if (partes.length) {
+            const detalle = document.createElement("span");
+            detalle.textContent = partes.join(" · ");
+            meta.appendChild(detalle);
+        }
+
+        const hora = document.createElement("span");
+        hora.textContent = new Date(evento.fecha).toLocaleTimeString("es-CL");
+        meta.appendChild(hora);
+
+        const mensaje = document.createElement("p");
+        mensaje.textContent = evento.mensaje;
+
+        tarjeta.append(meta, mensaje);
+        return tarjeta;
+    }
+
+    function pintarBitacora(eventos) {
+        if (!eventosKafka) return;
+        eventosKafka.replaceChildren();
+        if (!eventos.length) {
+            const vacio = document.createElement("p");
+            vacio.className = "vacio";
+            vacio.textContent = "Aún no hay eventos Kafka. Crea un pedido para ver la bitácora.";
+            eventosKafka.appendChild(vacio);
+            return;
+        }
+        for (const evento of eventos.slice(0, 30)) {
+            eventosKafka.appendChild(crearTarjetaEvento(evento));
+        }
+    }
+
+    async function cargarBitacora() {
+        try {
+            const eventos = await consultarGET("/api/eventos");
+            pintarBitacora(eventos.filter(esEventoKafka));
+        } catch {
+            pintarBitacora([]);
+        }
+    }
+
+    function conectarBitacora() {
+        const stream = new EventSource("/api/eventos/stream");
+        stream.addEventListener("evento", (evento) => {
+            try {
+                const dato = JSON.parse(evento.data);
+                if (!esEventoKafka(dato) || !eventosKafka) return;
+                if (eventosKafka.querySelector(".vacio")) {
+                    eventosKafka.replaceChildren();
+                }
+                eventosKafka.prepend(crearTarjetaEvento(dato));
+                while (eventosKafka.children.length > 30) {
+                    eventosKafka.lastElementChild.remove();
+                }
+            } catch {
+                // Ignora eventos malformados; el stream sigue activo.
+            }
+        });
+    }
+
     async function cargarEstado() {
         try {
             const datos = await consultarGET(`${API}/estado`);
@@ -363,7 +448,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     operacion.addEventListener("change", actualizarFormulario);
     formulario.addEventListener("submit", ejecutarOperacion);
+    btnBitacora?.addEventListener("click", cargarBitacora);
     actualizarFormulario();
     cargarEstado();
     cargarTopicos();
+    cargarBitacora();
+    conectarBitacora();
 });

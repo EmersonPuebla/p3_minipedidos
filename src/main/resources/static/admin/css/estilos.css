@@ -404,3 +404,130 @@
         [hidden] {
             display: none !important;
         }
+
+        .flujo-kafka {
+            grid-column: 1 / -1;
+        }
+
+        .pipeline {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: stretch;
+            gap: var(--size-s);
+            margin-top: var(--size-m);
+        }
+
+        .paso {
+            flex: 1 1 180px;
+            min-width: 0;
+            padding: var(--size-s);
+            border: 1px solid var(--color-border);
+            border-radius: var(--border-radius);
+            background: #000;
+        }
+
+        .paso-icono {
+            display: inline-grid;
+            place-items: center;
+            width: 22px;
+            height: 22px;
+            margin-bottom: 6px;
+            border-radius: 50%;
+            background: var(--color-accent);
+            color: #fff;
+            font-size: 0.72rem;
+            font-weight: bold;
+        }
+
+        .paso strong {
+            display: block;
+            font-size: 0.95rem;
+        }
+
+        .paso small {
+            color: #aaa;
+            font-size: 0.78rem;
+        }
+
+        .flecha {
+            display: grid;
+            place-items: center;
+            color: var(--color-accent);
+            font-size: 1.5rem;
+        }
+
+        .rama {
+            margin-top: var(--size-s);
+            padding: var(--size-s);
+            border-left: 3px solid var(--color-accent);
+            color: #aaa;
+            font-size: 0.84rem;
+        }
+
+        .bitacora {
+            margin-top: var(--size-m);
+        }
+
+        .bitacora-cabecera {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: var(--size-s);
+        }
+
+        .bitacora-cabecera h3 {
+            margin: 0;
+            font-size: 0.95rem;
+        }
+
+        .bitacora-cabecera button {
+            margin: 0;
+        }
+
+        .eventos-kafka {
+            display: grid;
+            gap: var(--size-s);
+            max-height: 300px;
+            margin-top: var(--size-s);
+            overflow: auto;
+        }
+
+        .evento-kafka {
+            display: grid;
+            gap: 4px;
+            padding: var(--size-s);
+            border: 1px solid var(--color-border);
+            border-radius: var(--border-radius);
+            background: #000;
+        }
+
+        .evento-kafka .meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--size-s);
+            color: #aaa;
+            font-family: monospace;
+            font-size: 0.72rem;
+        }
+
+        .evento-kafka .tipo {
+            color: var(--color-accent);
+            font-weight: bold;
+        }
+
+        .evento-kafka p {
+            margin: 0;
+            font-size: 0.84rem;
+        }
+
+        .eventos-kafka .vacio {
+            margin: 0;
+            color: #aaa;
+            font-size: 0.84rem;
+        }
+
+        @media (max-width: 900px) {
+            .flecha {
+                transform: rotate(90deg);
+            }
+        }

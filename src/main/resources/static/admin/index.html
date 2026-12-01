@@ -120,6 +120,60 @@
         <pre id="detalle-resultados" class="mono"></pre>
     </details>
 
+    <details class="flujo-kafka" open>
+        <summary>Flujo de eventos Kafka</summary>
+        <p class="description">
+            Kafka registra cada evento como una página de bitácora. Varios consumidores
+            pueden leerla sin borrar el mensaje.
+        </p>
+
+        <div class="pipeline">
+            <div class="paso">
+                <span class="paso-icono">1</span>
+                <strong>Productor</strong>
+                <small>Publica el evento del pedido</small>
+            </div>
+            <div class="flecha">→</div>
+            <div class="paso">
+                <span class="paso-icono">2</span>
+                <strong>pedidos-creados</strong>
+                <small>3 particiones · 3 réplicas</small>
+            </div>
+            <div class="flecha">→</div>
+            <div class="paso">
+                <span class="paso-icono">3</span>
+                <strong>Consumer group</strong>
+                <small>2 consumidores repartidos</small>
+            </div>
+            <div class="flecha">→</div>
+            <div class="paso">
+                <span class="paso-icono">4</span>
+                <strong>Bitácora / panel</strong>
+                <small>Eventos en vivo</small>
+            </div>
+        </div>
+
+        <div class="rama">
+            Si el pedido falla: <strong>pedidos-alertas</strong> → consumer de alertas
+        </div>
+
+        <div class="bitacora">
+            <div class="bitacora-cabecera">
+                <h3>Bitácora reciente</h3>
+                <button type="button" id="btn-refrescar-bitacora" class="secundario">
+                    Actualizar
+                </button>
+            </div>
+            <div id="eventos-kafka" class="eventos-kafka"></div>
+        </div>
+
+        <p class="description">
+            <strong>ISR</strong> son las copias que están sincronizadas con el líder.
+            Si dice <span class="mono">1, 2, 3</span>, las tres réplicas están al día.
+            Si falta una, esa copia está atrasada.
+        </p>
+    </details>
+
     <details class="status-log">
         <summary>Estado del clúster</summary>
         <p id="estado-cluster" class="description">
