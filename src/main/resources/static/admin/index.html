@@ -5,15 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MiniPedidos · Administración Kafka</title>
     <link rel="stylesheet" href="css/estilos.css">
+    <script src="js/chart.umd.min.js" defer></script>
     <script src="js/admin-kafka.js" defer></script>
 </head>
 <body>
 <main>
     <section class="acciones" aria-label="Acciones de Kafka">
         <div class="grupo">
-            <a href="/">← Panel de colas</a>
-            <a href="http://localhost:8081" target="_blank" rel="noreferrer">Kafka UI</a>
-            <a href="http://localhost:15672" target="_blank" rel="noreferrer">RabbitMQ</a>
+            <a href="/spa.html#rabbit" target="_top">← Panel de colas</a>
+            <a id="link-kafka-ui-admin" href="#" target="_blank" rel="noreferrer">Kafka UI</a>
+            <a id="link-rabbit-ui-admin" href="#" target="_blank" rel="noreferrer">RabbitMQ</a>
         </div>
     </section>
 
@@ -155,6 +156,18 @@
 
         <div class="rama">
             Si el pedido falla: <strong>pedidos-alertas</strong> → consumer de alertas
+        </div>
+
+        <div class="dashboard-kafka">
+            <div class="chart-card">
+                <canvas id="grafico-eventos"></canvas>
+            </div>
+            <div class="kpis">
+                <div><span>Eventos Kafka</span><strong id="kpi-total">0</strong></div>
+                <div><span>Procesados</span><strong id="kpi-procesados">0</strong></div>
+                <div><span>Fallidos</span><strong id="kpi-fallidos">0</strong></div>
+                <div><span>Reintentos</span><strong id="kpi-reintentos">0</strong></div>
+            </div>
         </div>
 
         <div class="bitacora">

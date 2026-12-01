@@ -34,6 +34,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const bootstrapServers = document.getElementById("bootstrap-servers");
     const eventosKafka = document.getElementById("eventos-kafka");
     const btnBitacora = document.getElementById("btn-refrescar-bitacora");
+    const graficoCanvas = document.getElementById("grafico-eventos");
+    const kpiTotal = document.getElementById("kpi-total");
+    const kpiProcesados = document.getElementById("kpi-procesados");
+    const kpiFallidos = document.getElementById("kpi-fallidos");
+    const kpiReintentos = document.getElementById("kpi-reintentos");
+    let eventosKafkaActuales = [];
+    let graficoEventos = null;
 
     const OPERACIONES_ESCRITURA = ["crear", "retencion", "eliminar"];
 
@@ -349,6 +356,63 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
+    function inicializarGrafico() {
+        if (!graficoCanvas || typeof Chart === "undefined") return;
+        graficoEventos = new Chart(graficoCanvas, {
+            type: "doughnut",
+            data: {
+                labels: ["Procesados", "Fallidos", "Reintentos", "Creados"],
+                datasets: [{
+                    data: [0, 0, 0, 0],
+                    backgroundColor: ["#4ade80", "#f87171", "#fbbf24", "#4cc2ff"],
+                    borderColor: "#000",
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: "62%",
+                plugins: {
+                    legend: {
+                        position: "bottom",
+                        labels: { color: "#fff", boxWidth: 12 }
+                    }
+                }
+            }
+        });
+    }
+
+    function actualizarDashboard() {
+        const conteo = { procesados: 0, fallidos: 0, reintentos: 0, creados: 0 };
+
+        for (const evento of eventosKafkaActuales) {
+            const tipo = String(evento?.datos?.tipoEvento || "").toUpperCase();
+            if (tipo === "PEDIDO_PROCESADO") conteo.procesados++;
+            else if (tipo === "PEDIDO_ERROR") conteo.fallidos++;
+            else if (tipo === "PEDIDO_REINTENTO") conteo.reintentos++;
+            else if (tipo === "PEDIDO_CREADO") conteo.creados++;
+        }
+
+        const total = conteo.procesados + conteo.fallidos
+            + conteo.reintentos + conteo.creados;
+
+        if (kpiTotal) kpiTotal.textContent = String(total);
+        if (kpiProcesados) kpiProcesados.textContent = String(conteo.procesados);
+        if (kpiFallidos) kpiFallidos.textContent = String(conteo.fallidos);
+        if (kpiReintentos) kpiReintentos.textContent = String(conteo.reintentos);
+
+        if (graficoEventos) {
+            graficoEventos.data.datasets[0].data = [
+                conteo.procesados,
+                conteo.fallidos,
+                conteo.reintentos,
+                conteo.creados
+            ];
+            graficoEventos.update();
+        }
+    }
+
     function esEventoKafka(evento) {
         const tipo = String(evento?.tipo || "").toUpperCase();
         return tipo === "KAFKA_EVENTO_RECIBIDO"
@@ -392,6 +456,8 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function pintarBitacora(eventos) {
+        eventosKafkaActuales = eventos;
+        actualizarDashboard();
         if (!eventosKafka) return;
         eventosKafka.replaceChildren();
         if (!eventos.length) {
@@ -425,6 +491,11 @@ document.addEventListener("DOMContentLoaded", () => {
                     eventosKafka.replaceChildren();
                 }
                 eventosKafka.prepend(crearTarjetaEvento(dato));
+                eventosKafkaActuales.unshift(dato);
+                if (eventosKafkaActuales.length > 200) {
+                    eventosKafkaActuales.pop();
+                }
+                actualizarDashboard();
                 while (eventosKafka.children.length > 30) {
                     eventosKafka.lastElementChild.remove();
                 }
@@ -451,9 +522,14 @@ document.addEventListener("DOMContentLoaded", () => {
     operacion.addEventListener("change", actualizarFormulario);
     formulario.addEventListener("submit", ejecutarOperacion);
     btnBitacora?.addEventListener("click", cargarBitacora);
+    const linkKafkaUI = document.getElementById("link-kafka-ui-admin");
+    const linkRabbitUI = document.getElementById("link-rabbit-ui-admin");
+    if (linkKafkaUI) linkKafkaUI.href = `http://${location.hostname}:8081`;
+    if (linkRabbitUI) linkRabbitUI.href = `http://${location.hostname}:15672`;
     actualizarFormulario();
     cargarEstado();
     cargarTopicos();
+    inicializarGrafico();
     cargarBitacora();
     conectarBitacora();
 });

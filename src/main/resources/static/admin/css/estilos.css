@@ -531,3 +531,53 @@
                 transform: rotate(90deg);
             }
         }
+
+        .dashboard-kafka {
+            display: grid;
+            grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+            gap: var(--size-m);
+            align-items: stretch;
+            margin-top: var(--size-m);
+        }
+
+        .chart-card {
+            position: relative;
+            height: 260px;
+            padding: var(--size-s);
+            border: 1px solid var(--color-border);
+            border-radius: var(--border-radius);
+            background: #000;
+        }
+
+        .kpis {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: var(--size-s);
+        }
+
+        .kpis div {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: var(--size-s);
+            border: 1px solid var(--color-border);
+            border-radius: var(--border-radius);
+            background: #000;
+        }
+
+        .kpis span {
+            color: #aaa;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+        }
+
+        .kpis strong {
+            font-size: 1.6rem;
+            color: var(--color-accent);
+        }
+
+        @media (max-width: 900px) {
+            .dashboard-kafka {
+                grid-template-columns: 1fr;
+            }
+        }

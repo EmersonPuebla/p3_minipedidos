@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MiniPedidos · Panel unificado</title>
+    <style>
+        :root {
+            --fondo: #000;
+            --acento: rgb(56, 124, 212);
+            --borde: #ffffff55;
+            --texto: #fff;
+        }
+
+        * { box-sizing: border-box; }
+
+        html, body {
+            height: 100%;
+            margin: 0;
+            background: var(--fondo);
+            color: var(--texto);
+            font-family: sans-serif;
+        }
+
+        .spa-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            height: 56px;
+            padding: 8px 16px;
+            border-bottom: 1px solid var(--borde);
+            background: #000;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 8px;
+        }
+
+        .tabs button {
+            padding: 8px 18px;
+            border: 1px solid var(--borde);
+            border-radius: 8px;
+            background: transparent;
+            color: var(--texto);
+            font: inherit;
+            cursor: pointer;
+        }
+
+        .tabs button.activo {
+            border-color: var(--acento);
+            background: var(--acento);
+            color: #fff;
+        }
+
+        .links {
+            display: flex;
+            gap: 8px;
+        }
+
+        .links a {
+            padding: 8px 12px;
+            border: 1px solid var(--borde);
+            border-radius: 8px;
+            color: inherit;
+            text-decoration: none;
+            font-size: 0.85rem;
+        }
+
+        iframe {
+            display: block;
+            width: 100%;
+            height: calc(100vh - 56px);
+            border: 0;
+            background: #000;
+        }
+
+        [hidden] { display: none !important; }
+    </style>
+</head>
+<body>
+<header class="spa-bar">
+    <nav class="tabs" aria-label="Secciones">
+        <button type="button" data-tab="rabbit" class="activo">RabbitMQ</button>
+        <button type="button" data-tab="kafka">Kafka</button>
+    </nav>
+    <div class="links">
+        <a id="link-kafka-ui" target="_blank" rel="noreferrer">Kafka UI</a>
+        <a id="link-rabbit-ui" target="_blank" rel="noreferrer">RabbitMQ</a>
+    </div>
+</header>
+
+<iframe id="frame-rabbit" src="/" title="Panel RabbitMQ"></iframe>
+<iframe id="frame-kafka" data-src="/admin/index.html" title="Panel Kafka" hidden></iframe>
+
+<script>
+    const botones = Array.from(document.querySelectorAll(".tabs button"));
+    const frameRabbit = document.getElementById("frame-rabbit");
+    const frameKafka = document.getElementById("frame-kafka");
+
+    document.getElementById("link-kafka-ui").href = `http://${location.hostname}:8081`;
+    document.getElementById("link-rabbit-ui").href = `http://${location.hostname}:15672`;
+
+    function activar(tab) {
+        const esKafka = tab === "kafka";
+
+        for (const boton of botones) {
+            boton.classList.toggle("activo", boton.dataset.tab === tab);
+            boton.setAttribute("aria-selected", String(boton.dataset.tab === tab));
+        }
+
+        frameRabbit.hidden = esKafka;
+        frameKafka.hidden = !esKafka;
+
+        if (esKafka && !frameKafka.getAttribute("src")) {
+            frameKafka.src = frameKafka.dataset.src;
+        }
+
+        if (location.hash !== `#${tab}`) {
+            history.replaceState(null, "", `#${tab}`);
+        }
+    }
+
+    for (const boton of botones) {
+        boton.addEventListener("click", () => activar(boton.dataset.tab));
+    }
+
+    const inicial = location.hash === "#kafka" ? "kafka" : "rabbit";
+    activar(inicial);
+</script>
+</body>
+</html>
