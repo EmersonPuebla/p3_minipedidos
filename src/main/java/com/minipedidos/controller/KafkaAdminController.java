@@ -1,6 +1,7 @@
 package com.minipedidos.controller;
 
 import com.minipedidos.service.KafkaAdminService;
+import com.minipedidos.service.KafkaConsumidorService;
 import org.apache.kafka.common.errors.InvalidConfigurationException;
 import org.apache.kafka.common.errors.TopicExistsException;
 import org.apache.kafka.common.errors.UnknownTopicOrPartitionException;
@@ -34,12 +35,15 @@ import java.util.concurrent.ExecutionException;
 public class KafkaAdminController {
 
     private final KafkaAdminService servicio;
+    private final KafkaConsumidorService consumidores;
     private final String tokenAdministrativo;
 
     public KafkaAdminController(
             KafkaAdminService servicio,
+            KafkaConsumidorService consumidores,
             @Value("${demo.kafka.admin-token:minipedidos-admin}") String tokenAdministrativo) {
         this.servicio = servicio;
+        this.consumidores = consumidores;
         this.tokenAdministrativo = tokenAdministrativo;
     }
 
@@ -88,6 +92,21 @@ public class KafkaAdminController {
         } catch (Exception e) {
             return manejarError(e);
         }
+    }
+
+    @GetMapping("/consumidores/estado")
+    public ResponseEntity<?> estadoConsumidores() {
+        return ResponseEntity.ok(consumidores.estado());
+    }
+
+    @PostMapping("/consumidores/pausar")
+    public ResponseEntity<?> pausarConsumidores() {
+        return ResponseEntity.ok(consumidores.pausar());
+    }
+
+    @PostMapping("/consumidores/reanudar")
+    public ResponseEntity<?> reanudarConsumidores() {
+        return ResponseEntity.ok(consumidores.reanudar());
     }
 
     @GetMapping("/brokers")

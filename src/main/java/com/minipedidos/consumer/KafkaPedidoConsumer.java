@@ -57,6 +57,7 @@ public class KafkaPedidoConsumer {
     }
 
     @KafkaListener(
+            id = "kafkaPedidoConsumer",
             topics = KafkaPedidoProducer.TOPICO_PEDIDOS,
             groupId = "${spring.kafka.consumer.group-id}",
             concurrency = "${demo.kafka.consumidores:2}"

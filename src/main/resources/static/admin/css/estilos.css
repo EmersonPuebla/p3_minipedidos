@@ -881,3 +881,8 @@
             font-size: 0.62rem;
             font-weight: bold;
         }
+
+        .mapa-acciones button.peligro {
+            border-color: #f87171;
+            color: #f87171;
+        }

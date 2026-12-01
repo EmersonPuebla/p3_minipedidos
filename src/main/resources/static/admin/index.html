@@ -130,6 +130,7 @@
                 <option value="">Cargando particiones…</option>
             </select>
             <button type="button" id="btn-mapa-failover" class="secundario">Failover real (15 s)</button>
+            <button type="button" id="btn-mapa-consumidores" class="secundario">Pausar consumidores</button>
             <span id="mapa-estado" class="description">Esperando eventos…</span>
         </div>
 
@@ -167,6 +168,7 @@
                 <tr><td>✉</td><td>evento en viaje</td></tr>
                 <tr><td>1 pedido</td><td>varios eventos: creado, procesado, error…</td></tr>
                 <tr><td>failover</td><td>detiene el líder 15 s</td></tr>
+                <tr><td>lag</td><td>crece con consumidores pausados</td></tr>
                 </tbody>
             </table>
         </div>

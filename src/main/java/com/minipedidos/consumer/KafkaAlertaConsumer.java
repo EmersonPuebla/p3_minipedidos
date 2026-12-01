@@ -32,6 +32,7 @@ public class KafkaAlertaConsumer {
     }
 
     @KafkaListener(
+            id = "kafkaAlertaConsumer",
             topics = KafkaPedidoProducer.TOPICO_ALERTAS,
             groupId = "minipedidos-alertas-consumidores",
             concurrency = "1"

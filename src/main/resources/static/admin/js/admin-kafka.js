@@ -48,6 +48,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const mapaConsumidorDetalle = document.getElementById("mapa-consumidor-detalle");
     const mapaParticionSelect = document.getElementById("mapa-particion");
     const btnMapaFailover = document.getElementById("btn-mapa-failover");
+    const btnMapaConsumidores = document.getElementById("btn-mapa-consumidores");
+    let consumidoresPausados = false;
     const mapaParticiones = new Map();
     const mapaLideresSimulados = new Map();
     let eventosKafkaActuales = [];
@@ -625,6 +627,48 @@ document.addEventListener("DOMContentLoaded", () => {
             .sort((a, b) => a.topico.localeCompare(b.topico) || a.particion - b.particion);
     }
 
+    async function cargarEstadoConsumidores() {
+        if (!btnMapaConsumidores) return;
+        try {
+            const estado = await consultarGET(`${API}/consumidores/estado`);
+            consumidoresPausados = Boolean(estado.pausados);
+        } catch {
+            return;
+        }
+        btnMapaConsumidores.textContent = consumidoresPausados
+            ? "Reanudar consumidores"
+            : "Pausar consumidores";
+        btnMapaConsumidores.classList.toggle("peligro", consumidoresPausados);
+    }
+
+    async function alternarConsumidores() {
+        if (!btnMapaConsumidores) return;
+        btnMapaConsumidores.disabled = true;
+        const accion = consumidoresPausados ? "reanudar" : "pausar";
+        try {
+            const respuesta = await fetch(`${API}/consumidores/${accion}`, {
+                method: "POST"
+            });
+            if (!respuesta.ok) {
+                throw new Error("No se pudo cambiar el estado de los consumidores.");
+            }
+            const estado = await respuesta.json();
+            consumidoresPausados = Boolean(estado.pausados);
+            btnMapaConsumidores.textContent = consumidoresPausados
+                ? "Reanudar consumidores"
+                : "Pausar consumidores";
+            btnMapaConsumidores.classList.toggle("peligro", consumidoresPausados);
+            mapaEstado.textContent = consumidoresPausados
+                ? "Consumidores pausados: publica eventos y observa cómo crece el lag."
+                : "Consumidores reanudados: el lag debería bajar.";
+            await cargarMapa();
+        } catch (error) {
+            mapaEstado.textContent = error.message;
+        } finally {
+            btnMapaConsumidores.disabled = false;
+        }
+    }
+
     async function ejecutarFailoverReal() {
         if (!mapaParticionSelect) return;
         const key = mapaParticionSelect.value;
@@ -1071,6 +1115,7 @@ document.addEventListener("DOMContentLoaded", () => {
     btnBitacora?.addEventListener("click", cargarBitacora);
     document.getElementById("btn-mapa-refrescar")?.addEventListener("click", cargarMapa);
     btnMapaFailover?.addEventListener("click", ejecutarFailoverReal);
+    btnMapaConsumidores?.addEventListener("click", alternarConsumidores);
     document.getElementById("btn-mapa-prueba")?.addEventListener("click", async () => {
         try {
             mapaEstado.textContent = "Enviando pedido de prueba…";
@@ -1099,6 +1144,7 @@ document.addEventListener("DOMContentLoaded", () => {
     cargarBitacora();
     conectarBitacora();
     cargarMapa();
+    cargarEstadoConsumidores();
     document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "hidden") {
             ocultarMapa();
