@@ -662,6 +662,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 ? "Consumidores pausados: publica eventos y observa cómo crece el lag."
                 : "Consumidores reanudados: el lag debería bajar.";
             await cargarMapa();
+            setTimeout(cargarMapa, 5000);
         } catch (error) {
             mapaEstado.textContent = error.message;
         } finally {
@@ -770,13 +771,24 @@ document.addEventListener("DOMContentLoaded", () => {
 
         mapaEstado.textContent = "Cargando mapa…";
 
-        const [brokers, creados, alertas, grupoCreados, grupoAlertas] = await Promise.all([
+        const [brokers, creados, alertas, grupoCreados, grupoAlertas, estadoConsumidores] = await Promise.all([
             consultarGET(`${API}/brokers`).catch(() => null),
             consultarGET(`${API}/topicos/pedidos-creados`).catch(() => null),
             consultarGET(`${API}/topicos/pedidos-alertas`).catch(() => null),
             consultarGET(`${API}/grupos/minipedidos-kafka-consumidores`).catch(() => null),
-            consultarGET(`${API}/grupos/minipedidos-alertas-consumidores`).catch(() => null)
+            consultarGET(`${API}/grupos/minipedidos-alertas-consumidores`).catch(() => null),
+            consultarGET(`${API}/consumidores/estado`).catch(() => null)
         ]);
+
+        if (estadoConsumidores) {
+            consumidoresPausados = Boolean(estadoConsumidores.pausados);
+            if (btnMapaConsumidores) {
+                btnMapaConsumidores.textContent = consumidoresPausados
+                    ? "Reanudar consumidores"
+                    : "Pausar consumidores";
+                btnMapaConsumidores.classList.toggle("peligro", consumidoresPausados);
+            }
+        }
 
         if (!brokers || !Array.isArray(brokers.brokers)) {
             mapaBrokers.textContent = "Kafka no disponible";
