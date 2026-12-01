@@ -42,8 +42,15 @@ document.addEventListener("DOMContentLoaded", () => {
     const kpiProcesados = document.getElementById("kpi-procesados");
     const kpiFallidos = document.getElementById("kpi-fallidos");
     const kpiReintentos = document.getElementById("kpi-reintentos");
+    const mapa = document.getElementById("mapa-kafka");
+    const mapaBrokers = document.getElementById("mapa-brokers");
+    const mapaEstado = document.getElementById("mapa-estado");
+    const mapaDot = document.getElementById("mapa-dot");
+    const mapaConsumidorDetalle = document.getElementById("mapa-consumidor-detalle");
     let eventosKafkaActuales = [];
     let graficoEventos = null;
+    let mapaCola = [];
+    let mapaAnimando = false;
 
     const OPERACIONES_ESCRITURA = ["crear", "retencion", "eliminar"];
 
@@ -490,6 +497,7 @@ document.addEventListener("DOMContentLoaded", () => {
             try {
                 const dato = JSON.parse(evento.data);
                 if (!esEventoKafka(dato) || !eventosKafka) return;
+                encolarEventoMapa(dato);
                 if (eventosKafka.querySelector(".vacio")) {
                     eventosKafka.replaceChildren();
                 }
@@ -506,6 +514,220 @@ document.addEventListener("DOMContentLoaded", () => {
                 // Ignora eventos malformados; el stream sigue activo.
             }
         });
+    }
+
+    function slugMapa(texto) {
+        return String(texto).replace(/[^a-zA-Z0-9]+/g, "-");
+    }
+
+    function esperar(ms) {
+        return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    function puntoEnMapa(elemento) {
+        if (!elemento || !mapa) return { x: 0, y: 0 };
+        const rect = elemento.getBoundingClientRect();
+        const base = mapa.getBoundingClientRect();
+        return {
+            x: rect.left - base.left + rect.width / 2,
+            y: rect.top - base.top + rect.height / 2
+        };
+    }
+
+    function resaltar(elemento, clase = "activo", ms = 1100) {
+        if (!elemento) return;
+        elemento.classList.add(clase);
+        setTimeout(() => elemento.classList.remove(clase), ms);
+    }
+
+    async function cargarMapa() {
+        if (!mapaBrokers) return;
+        if (mapaAnimando) {
+            mapaEstado.textContent = "Animando evento…";
+            return;
+        }
+
+        mapaEstado.textContent = "Cargando mapa…";
+
+        const [brokers, creados, alertas, grupoCreados, grupoAlertas] = await Promise.all([
+            consultarGET(`${API}/brokers`).catch(() => null),
+            consultarGET(`${API}/topicos/pedidos-creados`).catch(() => null),
+            consultarGET(`${API}/topicos/pedidos-alertas`).catch(() => null),
+            consultarGET(`${API}/grupos/minipedidos-kafka-consumidores`).catch(() => null),
+            consultarGET(`${API}/grupos/minipedidos-alertas-consumidores`).catch(() => null)
+        ]);
+
+        if (!brokers || !Array.isArray(brokers.brokers)) {
+            mapaBrokers.textContent = "Kafka no disponible";
+            mapaEstado.textContent = "Sin datos";
+            return;
+        }
+
+        const offsets = new Map();
+        for (const grupo of [grupoCreados, grupoAlertas]) {
+            if (!grupo?.particiones) continue;
+            for (const p of grupo.particiones) {
+                offsets.set(`${p.topico}|${p.particion}`, p);
+            }
+        }
+
+        const porBroker = new Map(brokers.brokers.map((b) => [b.id, []]));
+
+        for (const t of [
+            { nombre: "pedidos-creados", datos: creados },
+            { nombre: "pedidos-alertas", datos: alertas }
+        ]) {
+            if (!t.datos?.particiones) continue;
+            for (const p of t.datos.particiones) {
+                const off = offsets.get(`${t.nombre}|${p.particion}`) || {};
+                const lista = porBroker.get(p.lider);
+                if (lista) {
+                    lista.push({
+                        ...p,
+                        topico: t.nombre,
+                        currentOffset: off.currentOffset ?? 0,
+                        logEndOffset: off.logEndOffset ?? 0,
+                        lag: off.lag ?? 0
+                    });
+                }
+            }
+        }
+
+        mapaBrokers.replaceChildren();
+
+        for (const broker of brokers.brokers) {
+            const card = document.createElement("section");
+            card.className = "mapa-broker";
+            card.id = `mapa-broker-${broker.id}`;
+
+            const titulo = document.createElement("h4");
+            titulo.textContent = `Broker ${broker.id}`;
+            if (brokers.controller === broker.id) {
+                const badge = document.createElement("span");
+                badge.className = "controller";
+                badge.textContent = "controller";
+                titulo.appendChild(badge);
+            }
+            card.appendChild(titulo);
+
+            const particiones = porBroker.get(broker.id) || [];
+            if (!particiones.length) {
+                const vacio = document.createElement("small");
+                vacio.textContent = "Sin liderazgo";
+                card.appendChild(vacio);
+            }
+
+            for (const p of particiones) {
+                const chip = document.createElement("div");
+                chip.className = "mapa-particion";
+                chip.id = `mapa-part-${slugMapa(p.topico)}-${p.particion}`;
+
+                const nombre = document.createElement("strong");
+                nombre.textContent = `${p.topico === "pedidos-creados" ? "creados" : "alertas"} P${p.particion}`;
+
+                const detalle = document.createElement("small");
+                detalle.textContent = `offset ${p.currentOffset}/${p.logEndOffset} · lag ${p.lag}`;
+
+                chip.append(nombre, detalle);
+                card.appendChild(chip);
+            }
+
+            mapaBrokers.appendChild(card);
+        }
+
+        const miembros = (grupoCreados?.cantidadMiembros || 0)
+            + (grupoAlertas?.cantidadMiembros || 0);
+        if (mapaConsumidorDetalle) {
+            mapaConsumidorDetalle.textContent = `${miembros} consumidores · 2 grupos`;
+        }
+        mapaEstado.textContent = "Mapa actualizado";
+    }
+
+    function moverDotA(elemento, ms) {
+        if (!mapaDot) return Promise.resolve();
+        const destino = puntoEnMapa(elemento);
+        const actualX = parseFloat(mapaDot.style.left) || destino.x;
+        const actualY = parseFloat(mapaDot.style.top) || destino.y;
+        const inicio = performance.now();
+
+        return new Promise((resolve) => {
+            function paso(ahora) {
+                const p = Math.min(1, (ahora - inicio) / ms);
+                const e = p < 0.5
+                    ? 2 * p * p
+                    : 1 - Math.pow(-2 * p + 2, 2) / 2;
+                mapaDot.style.left = `${actualX + (destino.x - actualX) * e}px`;
+                mapaDot.style.top = `${actualY + (destino.y - actualY) * e}px`;
+                if (p < 1) {
+                    requestAnimationFrame(paso);
+                } else {
+                    resolve();
+                }
+            }
+            requestAnimationFrame(paso);
+        });
+    }
+
+    async function animarEventoMapa(evento) {
+        if (!mapaDot) return;
+
+        const productor = document.getElementById("mapa-productor");
+        const consumidor = document.getElementById("mapa-consumidor");
+        const chip = document.getElementById(
+            `mapa-part-${slugMapa(evento.topico)}-${evento.particion}`);
+        const broker = chip?.closest(".mapa-broker")
+            || document.getElementById("mapa-cluster");
+
+        if (!productor || !consumidor) return;
+
+        const inicio = puntoEnMapa(productor);
+        mapaDot.style.left = `${inicio.x}px`;
+        mapaDot.style.top = `${inicio.y}px`;
+        mapaDot.hidden = false;
+        resaltar(productor, "activo", 900);
+        mapaEstado.textContent = `${evento.tipo || "Evento"} · ${evento.topico} P${evento.particion}`;
+
+        await esperar(250);
+        await moverDotA(broker, 700);
+        await esperar(200);
+
+        if (chip) {
+            resaltar(chip, "activa", 1200);
+            await moverDotA(chip, 350);
+            await esperar(250);
+        }
+
+        await moverDotA(consumidor, 700);
+        resaltar(consumidor, "activo", 900);
+        mapaEstado.textContent = `${evento.tipo || "Evento"} · ${evento.topico} P${evento.particion} · offset ${evento.offset ?? "?"}`;
+        await esperar(250);
+        mapaDot.hidden = true;
+    }
+
+    function encolarEventoMapa(evento) {
+        const datos = evento?.datos || {};
+        if (!datos.topico || datos.particion === undefined) return;
+
+        mapaCola.push({
+            topico: datos.topico,
+            particion: Number(datos.particion),
+            offset: datos.offset,
+            tipo: datos.tipoEvento || evento.tipo
+        });
+        if (mapaCola.length > 40) {
+            mapaCola.shift();
+        }
+    }
+
+    async function procesarColaMapa() {
+        if (mapaAnimando || !mapaCola.length) return;
+        mapaAnimando = true;
+        const evento = mapaCola.shift();
+        try {
+            await animarEventoMapa(evento);
+        } finally {
+            mapaAnimando = false;
+        }
     }
 
     async function cargarEstado() {
@@ -525,6 +747,24 @@ document.addEventListener("DOMContentLoaded", () => {
     operacion.addEventListener("change", actualizarFormulario);
     formulario.addEventListener("submit", ejecutarOperacion);
     btnBitacora?.addEventListener("click", cargarBitacora);
+    document.getElementById("btn-mapa-refrescar")?.addEventListener("click", cargarMapa);
+    document.getElementById("btn-mapa-prueba")?.addEventListener("click", async () => {
+        try {
+            mapaEstado.textContent = "Enviando pedido de prueba…";
+            await fetch("/api/kafka/prueba", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    cliente: "Mapa",
+                    producto: "Evento de prueba",
+                    cantidad: 1
+                })
+            });
+            mapaEstado.textContent = "Evento enviado; esperando animación…";
+        } catch {
+            mapaEstado.textContent = "No se pudo enviar el evento";
+        }
+    });
     const linkKafkaUI = document.getElementById("link-kafka-ui-admin");
     const linkRabbitUI = document.getElementById("link-rabbit-ui-admin");
     if (linkKafkaUI) linkKafkaUI.href = `http://${location.hostname}:8081`;
@@ -535,4 +775,6 @@ document.addEventListener("DOMContentLoaded", () => {
     inicializarGrafico();
     cargarBitacora();
     conectarBitacora();
+    cargarMapa();
+    setInterval(procesarColaMapa, 3500);
 });

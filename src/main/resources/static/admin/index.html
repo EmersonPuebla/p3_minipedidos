@@ -187,6 +187,41 @@
         </p>
     </details>
 
+    <details class="mapa-kafka" open>
+        <summary>Mapa en vivo · Productor → Brokers → Consumer</summary>
+        <div class="mapa-acciones">
+            <button type="button" id="btn-mapa-prueba">Enviar pedido de prueba</button>
+            <button type="button" id="btn-mapa-refrescar" class="secundario">Actualizar mapa</button>
+            <span id="mapa-estado" class="description">Esperando eventos…</span>
+        </div>
+
+        <div class="mapa" id="mapa-kafka">
+            <div class="mapa-nodo productor" id="mapa-productor">
+                <strong>Productor</strong>
+                <small>Publica el evento</small>
+            </div>
+            <div class="mapa-flecha">→</div>
+            <div class="mapa-cluster" id="mapa-cluster">
+                <div class="mapa-cluster-titulo">Clúster KRaft</div>
+                <div class="mapa-brokers" id="mapa-brokers">
+                    <p class="description">Cargando brokers…</p>
+                </div>
+            </div>
+            <div class="mapa-flecha">→</div>
+            <div class="mapa-nodo consumidor" id="mapa-consumidor">
+                <strong>Consumer group</strong>
+                <small id="mapa-consumidor-detalle">Leyendo eventos</small>
+            </div>
+            <div class="mapa-dot" id="mapa-dot" hidden></div>
+        </div>
+
+        <p class="description">
+            Cada 3,5 segundos se anima un evento: sale del productor, entra al broker
+            líder de la partición y llega al consumer. Los offsets son los publicados
+            y leídos; el lag es lo que falta por leer.
+        </p>
+    </details>
+
     <details class="status-log">
         <summary>Estado del clúster</summary>
         <p id="estado-cluster" class="description">

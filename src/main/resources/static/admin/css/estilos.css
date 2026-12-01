@@ -585,3 +585,157 @@
         .embed .acciones {
             display: none;
         }
+
+        .mapa-kafka {
+            grid-column: 1 / -1;
+        }
+
+        .mapa-acciones {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: var(--size-s);
+            margin-bottom: var(--size-m);
+        }
+
+        .mapa-acciones #mapa-estado {
+            margin-left: auto;
+        }
+
+        .mapa {
+            position: relative;
+            display: grid;
+            grid-template-columns: 150px 18px minmax(0, 1fr) 18px 150px;
+            gap: var(--size-s);
+            align-items: center;
+            min-height: 330px;
+            padding: var(--size-s);
+            border: 1px dashed var(--color-border);
+            border-radius: var(--border-radius);
+            background: #000;
+            overflow: hidden;
+        }
+
+        .mapa-nodo,
+        .mapa-cluster {
+            border: 1px solid var(--color-border);
+            border-radius: var(--border-radius);
+            background: #000;
+        }
+
+        .mapa-nodo {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            padding: var(--size-s);
+            text-align: center;
+        }
+
+        .mapa-nodo small {
+            color: #aaa;
+            font-size: 0.72rem;
+        }
+
+        .mapa-nodo.activo,
+        .mapa-broker.activo,
+        .mapa-particion.activa {
+            border-color: var(--color-accent);
+            box-shadow: 0 0 0 2px var(--color-accent);
+        }
+
+        .mapa-flecha {
+            color: var(--color-accent);
+            font-size: 1.4rem;
+            text-align: center;
+        }
+
+        .mapa-cluster {
+            padding: var(--size-s);
+            border-color: var(--color-accent);
+        }
+
+        .mapa-cluster-titulo {
+            margin-bottom: var(--size-s);
+            color: var(--color-accent);
+            font-size: 0.78rem;
+            font-weight: bold;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .mapa-brokers {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: var(--size-s);
+        }
+
+        .mapa-broker {
+            min-width: 0;
+            padding: var(--size-s);
+            border: 1px solid var(--color-border);
+            border-radius: var(--border-radius);
+            background: #000;
+        }
+
+        .mapa-broker h4 {
+            margin: 0 0 6px;
+            font-size: 0.82rem;
+        }
+
+        .mapa-broker .controller {
+            margin-left: 4px;
+            padding: 1px 5px;
+            border-radius: 999px;
+            background: #163246;
+            color: var(--color-accent);
+            font-size: 0.62rem;
+            font-weight: bold;
+        }
+
+        .mapa-particion {
+            margin-top: 5px;
+            padding: 4px 5px;
+            border: 1px solid var(--color-border);
+            border-radius: 4px;
+            background: #080808;
+            font-family: monospace;
+            font-size: 0.68rem;
+            transition: background .2s, box-shadow .2s, border-color .2s;
+        }
+
+        .mapa-particion strong {
+            display: block;
+            color: var(--color-accent);
+            font-size: 0.7rem;
+        }
+
+        .mapa-particion small {
+            display: block;
+            color: #aaa;
+        }
+
+        .mapa-dot {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--color-accent);
+            box-shadow: 0 0 12px var(--color-accent);
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 20;
+        }
+
+        @media (max-width: 1000px) {
+            .mapa {
+                grid-template-columns: 1fr;
+            }
+
+            .mapa-flecha {
+                transform: rotate(90deg);
+            }
+
+            .mapa-brokers {
+                grid-template-columns: 1fr;
+            }
+        }
