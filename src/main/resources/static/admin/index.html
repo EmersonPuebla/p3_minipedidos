@@ -129,7 +129,7 @@
             <select id="mapa-particion" aria-label="Partición para simular failover">
                 <option value="">Cargando particiones…</option>
             </select>
-            <button type="button" id="btn-mapa-failover" class="secundario">Simular caída de líder</button>
+            <button type="button" id="btn-mapa-failover" class="secundario">Failover real (15 s)</button>
             <span id="mapa-estado" class="description">Esperando eventos…</span>
         </div>
 
@@ -157,8 +157,9 @@
             Cada carta se detiene 3 segundos dentro de la partición y luego sigue
             al consumer/dashboard. Un pedido genera varios eventos (creado, procesado,
             error); por eso verás más cartas que pedidos. La corona 👑 marca el líder
-            de cada partición; el botón de failover mueve la partición a otra réplica
-            para mostrar el cambio de líder (simulación visual).
+            y cada partición muestra sus réplicas. El failover real detiene el broker
+            líder durante 15 segundos para que Kafka elija otra réplica; luego el broker
+            vuelve automáticamente.
         </p>
     </details>
 

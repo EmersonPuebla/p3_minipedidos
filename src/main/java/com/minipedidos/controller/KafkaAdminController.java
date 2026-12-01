@@ -222,6 +222,29 @@ public class KafkaAdminController {
         }
     }
 
+    public record FailoverSolicitud(String topico, Integer particion) {
+    }
+
+    @PostMapping("/failover")
+    public ResponseEntity<?> failover(@RequestBody FailoverSolicitud solicitud) {
+        if (solicitud == null || solicitud.topico() == null
+                || solicitud.particion() == null) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "error", "Debe indicar topico y particion."));
+        }
+        try {
+            return ResponseEntity.ok(
+                    servicio.failoverLider(solicitud.topico(), solicitud.particion()));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of("error", e.getMessage()));
+        } catch (Exception e) {
+            return manejarError(e);
+        }
+    }
+
     // ------------------------------------------------------------------
     // Utilidades
     // ------------------------------------------------------------------

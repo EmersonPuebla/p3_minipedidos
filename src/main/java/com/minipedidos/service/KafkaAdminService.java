@@ -29,7 +29,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.TreeMap;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Administracion de Kafka mediante AdminClient.
@@ -52,6 +54,7 @@ public class KafkaAdminService {
     );
 
     private final Properties propiedades = new Properties();
+    private final AtomicBoolean failoverEnCurso = new AtomicBoolean(false);
 
     public KafkaAdminService(
             @Value("${spring.kafka.bootstrap-servers}") String bootstrapServers) {
@@ -187,6 +190,83 @@ public class KafkaAdminService {
                     .all()
                     .get(TIMEOUT_SEGUNDOS, TimeUnit.SECONDS);
         }
+    }
+
+    /**
+     * Failover real de laboratorio: detiene el broker lider de la particion
+     * seleccionada para que Kafka elija otra replica. El broker se vuelve a
+     * levantar automaticamente 15 segundos despues.
+     */
+    public Map<String, Object> failoverLider(String topico, int particion) throws Exception {
+        validarNombre(topico);
+        if (particion < 0) {
+            throw new IllegalArgumentException("La particion no es valida.");
+        }
+        if (!failoverEnCurso.compareAndSet(false, true)) {
+            throw new IllegalStateException("Ya hay un failover en curso.");
+        }
+
+        try (AdminClient admin = AdminClient.create(propiedades)) {
+            TopicDescription descripcion = admin.describeTopics(List.of(topico))
+                    .allTopicNames()
+                    .get(TIMEOUT_SEGUNDOS, TimeUnit.SECONDS)
+                    .get(topico);
+
+            TopicPartitionInfo info = descripcion.partitions().stream()
+                    .filter((p) -> p.partition() == particion)
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalArgumentException(
+                            "La particion " + particion + " no existe en " + topico + "."));
+
+            if (info.leader() == null) {
+                throw new IllegalStateException("La particion no tiene lider disponible.");
+            }
+
+            int lider = info.leader().id();
+            if (lider < 1 || lider > 3) {
+                throw new IllegalStateException("Broker lider fuera del rango del laboratorio.");
+            }
+
+            String contenedor = "kafka" + lider;
+            Process stop = new ProcessBuilder(dockerBinario(), "stop", contenedor)
+                    .redirectErrorStream(true)
+                    .start();
+            if (!stop.waitFor(15, TimeUnit.SECONDS) || stop.exitValue() != 0) {
+                failoverEnCurso.set(false);
+                throw new IllegalStateException("No se pudo detener " + contenedor + ".");
+            }
+
+            CompletableFuture.delayedExecutor(15, TimeUnit.SECONDS).execute(() -> {
+                try {
+                    Process start = new ProcessBuilder(dockerBinario(), "start", contenedor)
+                            .redirectErrorStream(true)
+                            .start();
+                    start.waitFor(20, TimeUnit.SECONDS);
+                } catch (Exception ignored) {
+                    // El broker queda detenido; el operador puede levantarlo a mano.
+                } finally {
+                    failoverEnCurso.set(false);
+                }
+            });
+
+            Map<String, Object> resultado = new LinkedHashMap<>();
+            resultado.put("mensaje", "Broker " + contenedor
+                    + " detenido 15 s; Kafka debe elegir otra replica como lider.");
+            resultado.put("topico", topico);
+            resultado.put("particion", particion);
+            resultado.put("liderDetenido", lider);
+            resultado.put("replicas", info.replicas().stream().map(Node::id).toList());
+            return resultado;
+        } catch (Exception e) {
+            failoverEnCurso.set(false);
+            throw e;
+        }
+    }
+
+    private String dockerBinario() {
+        return java.nio.file.Files.exists(java.nio.file.Path.of("/usr/bin/docker"))
+                ? "/usr/bin/docker"
+                : "docker";
     }
 
     // ------------------------------------------------------------------

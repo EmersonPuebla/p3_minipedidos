@@ -573,8 +573,11 @@ document.addEventListener("DOMContentLoaded", () => {
         corona.textContent = "👑";
         nombre.append(corona, document.createTextNode(` B${p.lider}`));
 
+        const replicas = Array.isArray(p.replicas)
+            ? p.replicas.map((id) => `B${id}`).join(" · ")
+            : "—";
         const detalle = document.createElement("small");
-        detalle.textContent = `offset ${p.currentOffset}/${p.logEndOffset} · lag ${p.lag}`;
+        detalle.textContent = `réplicas ${replicas} · offset ${p.currentOffset}/${p.logEndOffset} · lag ${p.lag}`;
 
         chip.append(nombre, detalle);
     }
@@ -595,7 +598,10 @@ document.addEventListener("DOMContentLoaded", () => {
         for (const p of mapaParticipacionesOrdenadas()) {
             const opcion = document.createElement("option");
             opcion.value = p.key;
-            opcion.textContent = `${etiquetaTopicoMapa(p.topico)} P${p.particion} · líder B${p.lider}`;
+            const replicas = Array.isArray(p.replicas)
+                ? p.replicas.map((id) => `B${id}`).join(",")
+                : "—";
+            opcion.textContent = `${etiquetaTopicoMapa(p.topico)} P${p.particion} · líder B${p.lider} · réplicas ${replicas}`;
             mapaParticionSelect.appendChild(opcion);
         }
 
@@ -607,6 +613,47 @@ document.addEventListener("DOMContentLoaded", () => {
     function mapaParticipacionesOrdenadas() {
         return Array.from(mapaParticiones.values())
             .sort((a, b) => a.topico.localeCompare(b.topico) || a.particion - b.particion);
+    }
+
+    async function ejecutarFailoverReal() {
+        if (!mapaParticionSelect) return;
+        const key = mapaParticionSelect.value;
+        const p = mapaParticiones.get(key);
+        if (!p) return;
+
+        const confirmado = window.confirm(
+            `Se detendrá kafka${p.lider} durante 15 segundos. ` +
+            `Kafka elegirá otra réplica para ${etiquetaTopicoMapa(p.topico)} P${p.particion}. ` +
+            `Las demás particiones de ese broker también cambiarán de líder. ¿Continuar?`
+        );
+        if (!confirmado) return;
+
+        if (btnMapaFailover) btnMapaFailover.disabled = true;
+        mapaEstado.textContent = `Deteniendo kafka${p.lider}…`;
+
+        try {
+            const respuesta = await fetch(`${API}/failover`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    topico: p.topico,
+                    particion: p.particion
+                })
+            });
+            const datos = await respuesta.json();
+            if (!respuesta.ok) {
+                throw new Error(datos.error || "No se pudo ejecutar el failover.");
+            }
+
+            mapaEstado.textContent = datos.mensaje || "Failover ejecutado";
+            await esperar(5000);
+            await cargarMapa();
+            setTimeout(cargarMapa, 18000);
+        } catch (error) {
+            mapaEstado.textContent = error.message;
+        } finally {
+            if (btnMapaFailover) btnMapaFailover.disabled = false;
+        }
     }
 
     function simularFailoverMapa() {
@@ -951,7 +998,7 @@ document.addEventListener("DOMContentLoaded", () => {
     formulario.addEventListener("submit", ejecutarOperacion);
     btnBitacora?.addEventListener("click", cargarBitacora);
     document.getElementById("btn-mapa-refrescar")?.addEventListener("click", cargarMapa);
-    btnMapaFailover?.addEventListener("click", simularFailoverMapa);
+    btnMapaFailover?.addEventListener("click", ejecutarFailoverReal);
     document.getElementById("btn-mapa-prueba")?.addEventListener("click", async () => {
         try {
             mapaEstado.textContent = "Enviando pedido de prueba…";
