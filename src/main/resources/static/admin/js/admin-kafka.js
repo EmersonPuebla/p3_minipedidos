@@ -46,6 +46,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const mapaBrokers = document.getElementById("mapa-brokers");
     const mapaEstado = document.getElementById("mapa-estado");
     const mapaConsumidorDetalle = document.getElementById("mapa-consumidor-detalle");
+    const mapaParticionSelect = document.getElementById("mapa-particion");
+    const btnMapaFailover = document.getElementById("btn-mapa-failover");
+    const mapaParticiones = new Map();
+    const mapaLideresSimulados = new Map();
     let eventosKafkaActuales = [];
     let graficoEventos = null;
     const CARRILES = Array.from({ length: 20 }, (_, i) => (i - 9.5) * 26);
@@ -551,6 +555,90 @@ document.addEventListener("DOMContentLoaded", () => {
         setTimeout(() => elemento.classList.remove(clase), ms);
     }
 
+    function etiquetaTopicoMapa(topico) {
+        return topico === "pedidos-creados" ? "creados" : "alertas";
+    }
+
+    function pintarChipMapa(chip, p) {
+        chip.replaceChildren();
+        chip.id = `mapa-part-${slugMapa(p.topico)}-${p.particion}`;
+        chip.dataset.topico = p.topico;
+        chip.dataset.particion = String(p.particion);
+
+        const nombre = document.createElement("strong");
+        nombre.append(document.createTextNode(
+            `${etiquetaTopicoMapa(p.topico)} P${p.particion} `));
+        const corona = document.createElement("span");
+        corona.className = "corona";
+        corona.textContent = "👑";
+        nombre.append(corona, document.createTextNode(` B${p.lider}`));
+
+        const detalle = document.createElement("small");
+        detalle.textContent = `offset ${p.currentOffset}/${p.logEndOffset} · lag ${p.lag}`;
+
+        chip.append(nombre, detalle);
+    }
+
+    function poblarSelectMapa() {
+        if (!mapaParticionSelect) return;
+        const anterior = mapaParticionSelect.value;
+        mapaParticionSelect.replaceChildren();
+
+        if (!mapaParticiones.size) {
+            const opcion = document.createElement("option");
+            opcion.value = "";
+            opcion.textContent = "Sin particiones";
+            mapaParticionSelect.appendChild(opcion);
+            return;
+        }
+
+        for (const p of mapaParticipacionesOrdenadas()) {
+            const opcion = document.createElement("option");
+            opcion.value = p.key;
+            opcion.textContent = `${etiquetaTopicoMapa(p.topico)} P${p.particion} · líder B${p.lider}`;
+            mapaParticionSelect.appendChild(opcion);
+        }
+
+        if (mapaParticiones.has(anterior)) {
+            mapaParticionSelect.value = anterior;
+        }
+    }
+
+    function mapaParticipacionesOrdenadas() {
+        return Array.from(mapaParticiones.values())
+            .sort((a, b) => a.topico.localeCompare(b.topico) || a.particion - b.particion);
+    }
+
+    function simularFailoverMapa() {
+        if (!mapaParticionSelect) return;
+        const key = mapaParticionSelect.value;
+        const p = mapaParticiones.get(key);
+        if (!p || !Array.isArray(p.replicas) || p.replicas.length < 2) return;
+
+        const actual = p.replicas.indexOf(p.lider);
+        const nuevo = p.replicas[(actual + 1) % p.replicas.length];
+        if (nuevo === p.lider) return;
+
+        const anterior = p.lider;
+        p.lider = nuevo;
+        mapaLideresSimulados.set(key, nuevo);
+
+        const chip = document.getElementById(
+            `mapa-part-${slugMapa(p.topico)}-${p.particion}`);
+        const nuevoBroker = document.getElementById(`mapa-broker-${nuevo}`);
+        if (chip && nuevoBroker) {
+            nuevoBroker.appendChild(chip);
+            pintarChipMapa(chip, p);
+            chip.classList.add("failover");
+            setTimeout(() => chip.classList.remove("failover"), 1600);
+        }
+
+        resaltar(nuevoBroker, "activo", 1400);
+        poblarSelectMapa();
+        mapaParticionSelect.value = key;
+        mapaEstado.textContent = `Simulación: ${etiquetaTopicoMapa(p.topico)} P${p.particion} cambió de líder B${anterior} → B${nuevo}`;
+    }
+
     async function cargarMapa() {
         if (!mapaBrokers) return;
         if (mapa?.querySelector(".mapa-sobre")) {
@@ -590,16 +678,22 @@ document.addEventListener("DOMContentLoaded", () => {
         ]) {
             if (!t.datos?.particiones) continue;
             for (const p of t.datos.particiones) {
-                const off = offsets.get(`${t.nombre}|${p.particion}`) || {};
-                const lista = porBroker.get(p.lider);
+                const key = `${t.nombre}|${p.particion}`;
+                const off = offsets.get(key) || {};
+                const lider = mapaLideresSimulados.get(key) ?? p.lider;
+                const item = {
+                    ...p,
+                    key,
+                    lider,
+                    topico: t.nombre,
+                    currentOffset: off.currentOffset ?? 0,
+                    logEndOffset: off.logEndOffset ?? 0,
+                    lag: off.lag ?? 0
+                };
+                mapaParticiones.set(key, item);
+                const lista = porBroker.get(lider);
                 if (lista) {
-                    lista.push({
-                        ...p,
-                        topico: t.nombre,
-                        currentOffset: off.currentOffset ?? 0,
-                        logEndOffset: off.logEndOffset ?? 0,
-                        lag: off.lag ?? 0
-                    });
+                    lista.push(item);
                 }
             }
         }
@@ -631,15 +725,7 @@ document.addEventListener("DOMContentLoaded", () => {
             for (const p of particiones) {
                 const chip = document.createElement("div");
                 chip.className = "mapa-particion";
-                chip.id = `mapa-part-${slugMapa(p.topico)}-${p.particion}`;
-
-                const nombre = document.createElement("strong");
-                nombre.textContent = `${p.topico === "pedidos-creados" ? "creados" : "alertas"} P${p.particion}`;
-
-                const detalle = document.createElement("small");
-                detalle.textContent = `offset ${p.currentOffset}/${p.logEndOffset} · lag ${p.lag}`;
-
-                chip.append(nombre, detalle);
+                pintarChipMapa(chip, p);
                 card.appendChild(chip);
             }
 
@@ -651,6 +737,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (mapaConsumidorDetalle) {
             mapaConsumidorDetalle.textContent = `${miembros} consumidores · 2 grupos`;
         }
+        poblarSelectMapa();
         mapaEstado.textContent = "Mapa actualizado";
     }
 
@@ -864,6 +951,7 @@ document.addEventListener("DOMContentLoaded", () => {
     formulario.addEventListener("submit", ejecutarOperacion);
     btnBitacora?.addEventListener("click", cargarBitacora);
     document.getElementById("btn-mapa-refrescar")?.addEventListener("click", cargarMapa);
+    btnMapaFailover?.addEventListener("click", simularFailoverMapa);
     document.getElementById("btn-mapa-prueba")?.addEventListener("click", async () => {
         try {
             mapaEstado.textContent = "Enviando pedido de prueba…";

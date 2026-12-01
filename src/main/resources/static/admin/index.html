@@ -126,6 +126,10 @@
         <div class="mapa-acciones">
             <button type="button" id="btn-mapa-prueba">Enviar pedido de prueba</button>
             <button type="button" id="btn-mapa-refrescar" class="secundario">Actualizar mapa</button>
+            <select id="mapa-particion" aria-label="Partición para simular failover">
+                <option value="">Cargando particiones…</option>
+            </select>
+            <button type="button" id="btn-mapa-failover" class="secundario">Simular caída de líder</button>
             <span id="mapa-estado" class="description">Esperando eventos…</span>
         </div>
 
@@ -152,7 +156,9 @@
             Los eventos viajan en paralelo, cada uno por su carril y con su color.
             Cada carta se detiene 3 segundos dentro de la partición y luego sigue
             al consumer/dashboard. Un pedido genera varios eventos (creado, procesado,
-            error); por eso verás más cartas que pedidos.
+            error); por eso verás más cartas que pedidos. La corona 👑 marca el líder
+            de cada partición; el botón de failover mueve la partición a otra réplica
+            para mostrar el cambio de líder (simulación visual).
         </p>
     </details>
 
