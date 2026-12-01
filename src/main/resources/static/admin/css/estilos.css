@@ -607,7 +607,7 @@
             display: grid;
             grid-template-columns: 150px 18px minmax(0, 1fr) 18px 150px;
             gap: var(--size-s);
-            align-items: center;
+            align-items: stretch;
             min-height: 580px;
             padding: var(--size-s);
             border: 1px dashed var(--color-border);
@@ -626,7 +626,10 @@
         .mapa-nodo {
             display: flex;
             flex-direction: column;
+            justify-content: center;
             gap: 4px;
+            height: 100%;
+            min-height: 100%;
             padding: var(--size-s);
             text-align: center;
         }
@@ -644,14 +647,22 @@
         }
 
         .mapa-flecha {
+            align-self: center;
             color: var(--color-accent);
             font-size: 1.4rem;
             text-align: center;
         }
 
         .mapa-cluster {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
             padding: var(--size-s);
             border-color: var(--color-accent);
+        }
+
+        .mapa-brokers {
+            flex: 1;
         }
 
         .mapa-cluster-titulo {

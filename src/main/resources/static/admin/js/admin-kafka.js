@@ -639,7 +639,8 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!confirmado) return;
 
         if (btnMapaFailover) btnMapaFailover.disabled = true;
-        mapaEstado.textContent = `Deteniendo kafka${p.lider}…`;
+        const liderAnterior = p.lider;
+        mapaEstado.textContent = `Deteniendo kafka${liderAnterior}…`;
 
         try {
             const respuesta = await fetch(`${API}/failover`, {
@@ -656,9 +657,29 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             mapaEstado.textContent = datos.mensaje || "Failover ejecutado";
-            await esperar(5000);
-            await cargarMapa();
-            setTimeout(cargarMapa, 18000);
+
+            let nuevoLider = null;
+            for (let intento = 0; intento < 16; intento++) {
+                await esperar(1500);
+                await cargarMapa();
+                const actual = mapaParticiones.get(key)?.lider;
+                if (actual && actual !== liderAnterior) {
+                    nuevoLider = actual;
+                    break;
+                }
+            }
+
+            if (nuevoLider) {
+                const chip = document.getElementById(
+                    `mapa-part-${slugMapa(p.topico)}-${p.particion}`);
+                const card = document.getElementById(`mapa-broker-${nuevoLider}`);
+                resaltar(chip, "activa", 2200);
+                resaltar(card, "activo", 2200);
+                mapaEstado.textContent = `Failover real: ${etiquetaTopicoMapa(p.topico)} P${p.particion} cambió de líder B${liderAnterior} → B${nuevoLider}`;
+            }
+
+            // Cuando el broker vuelve, refrescar el mapa para mostrar los 3 nodos.
+            setTimeout(cargarMapa, 17000);
         } catch (error) {
             mapaEstado.textContent = error.message;
         } finally {
