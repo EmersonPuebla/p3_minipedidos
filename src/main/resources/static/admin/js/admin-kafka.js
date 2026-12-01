@@ -351,7 +351,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function esEventoKafka(evento) {
         const tipo = String(evento?.tipo || "").toUpperCase();
-        return tipo.startsWith("KAFKA") || Boolean(evento?.datos?.tipoEvento);
+        return tipo === "KAFKA_EVENTO_RECIBIDO"
+            || tipo === "KAFKA_ALERTA"
+            || tipo === "KAFKA_ERROR";
     }
 
     function crearTarjetaEvento(evento) {
