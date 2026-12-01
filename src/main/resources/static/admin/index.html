@@ -121,42 +121,46 @@
         <pre id="detalle-resultados" class="mono"></pre>
     </details>
 
-    <details class="flujo-kafka" open>
-        <summary>Flujo de eventos Kafka</summary>
-        <p class="description">
-            Kafka registra cada evento como una página de bitácora. Varios consumidores
-            pueden leerla sin borrar el mensaje.
-        </p>
+    <details class="mapa-kafka" open>
+        <summary>Mapa en vivo · Productor → Brokers → Consumer</summary>
+        <div class="mapa-acciones">
+            <button type="button" id="btn-mapa-prueba">Enviar pedido de prueba</button>
+            <button type="button" id="btn-mapa-refrescar" class="secundario">Actualizar mapa</button>
+            <span id="mapa-estado" class="description">Esperando eventos…</span>
+        </div>
 
-        <div class="pipeline">
-            <div class="paso">
-                <span class="paso-icono">1</span>
+        <div class="mapa" id="mapa-kafka">
+            <div class="mapa-nodo productor" id="mapa-productor">
                 <strong>Productor</strong>
-                <small>Publica el evento del pedido</small>
+                <small>Publica el evento</small>
             </div>
-            <div class="flecha">→</div>
-            <div class="paso">
-                <span class="paso-icono">2</span>
-                <strong>pedidos-creados</strong>
-                <small>3 particiones · 3 réplicas</small>
+            <div class="mapa-flecha">→</div>
+            <div class="mapa-cluster" id="mapa-cluster">
+                <div class="mapa-cluster-titulo">Clúster KRaft</div>
+                <div class="mapa-brokers" id="mapa-brokers">
+                    <p class="description">Cargando brokers…</p>
+                </div>
             </div>
-            <div class="flecha">→</div>
-            <div class="paso">
-                <span class="paso-icono">3</span>
-                <strong>Consumer group</strong>
-                <small>2 consumidores repartidos</small>
-            </div>
-            <div class="flecha">→</div>
-            <div class="paso">
-                <span class="paso-icono">4</span>
-                <strong>Bitácora / panel</strong>
-                <small>Eventos en vivo</small>
+            <div class="mapa-flecha">→</div>
+            <div class="mapa-nodo consumidor" id="mapa-consumidor">
+                <strong>Consumer (dashboard)</strong>
+                <small id="mapa-consumidor-detalle">Dashboard y bitácora</small>
             </div>
         </div>
 
-        <div class="rama">
-            Si el pedido falla: <strong>pedidos-alertas</strong> → consumer de alertas
-        </div>
+        <p class="description">
+            Los eventos viajan en paralelo, cada uno por su carril y con su color.
+            El recorrido dura ~4 segundos para que se aprecie: productor → broker
+            líder de la partición → consumer/dashboard.
+        </p>
+    </details>
+
+    <details class="flujo-kafka consumidor-dashboard" open>
+        <summary>Consumer (dashboard) · eventos y métricas</summary>
+        <p class="description">
+            Este es el consumidor que lee los eventos de Kafka y los convierte en
+            bitácora, métricas y estado para el panel.
+        </p>
 
         <div class="dashboard-kafka">
             <div class="chart-card">
@@ -184,41 +188,6 @@
             <strong>ISR</strong> son las copias que están sincronizadas con el líder.
             Si dice <span class="mono">1, 2, 3</span>, las tres réplicas están al día.
             Si falta una, esa copia está atrasada.
-        </p>
-    </details>
-
-    <details class="mapa-kafka" open>
-        <summary>Mapa en vivo · Productor → Brokers → Consumer</summary>
-        <div class="mapa-acciones">
-            <button type="button" id="btn-mapa-prueba">Enviar pedido de prueba</button>
-            <button type="button" id="btn-mapa-refrescar" class="secundario">Actualizar mapa</button>
-            <span id="mapa-estado" class="description">Esperando eventos…</span>
-        </div>
-
-        <div class="mapa" id="mapa-kafka">
-            <div class="mapa-nodo productor" id="mapa-productor">
-                <strong>Productor</strong>
-                <small>Publica el evento</small>
-            </div>
-            <div class="mapa-flecha">→</div>
-            <div class="mapa-cluster" id="mapa-cluster">
-                <div class="mapa-cluster-titulo">Clúster KRaft</div>
-                <div class="mapa-brokers" id="mapa-brokers">
-                    <p class="description">Cargando brokers…</p>
-                </div>
-            </div>
-            <div class="mapa-flecha">→</div>
-            <div class="mapa-nodo consumidor" id="mapa-consumidor">
-                <strong>Consumer group</strong>
-                <small id="mapa-consumidor-detalle">Leyendo eventos</small>
-            </div>
-            <div class="mapa-dot" id="mapa-dot" hidden></div>
-        </div>
-
-        <p class="description">
-            Un evento a la vez, con pausa de ~4 segundos: sale del productor, entra al broker
-            líder de la partición y llega al consumer. Los offsets son los publicados
-            y leídos; el lag es lo que falta por leer.
         </p>
     </details>
 

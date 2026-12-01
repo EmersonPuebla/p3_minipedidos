@@ -714,16 +714,39 @@
             color: #aaa;
         }
 
-        .mapa-dot {
+        .mapa-sobre {
             position: absolute;
             width: 32px;
             height: 24px;
-            border-radius: 0;
-            background: transparent url("../img/sobre.svg") center / contain no-repeat;
-            filter: drop-shadow(0 0 5px rgba(244, 166, 58, .9));
             transform: translate(-50%, -50%);
+            filter: drop-shadow(0 0 5px rgba(255, 255, 255, .45));
             pointer-events: none;
             z-index: 20;
+        }
+
+        .mapa-sobre svg {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .mapa-sobre.entrando {
+            animation: popInSobre .35s ease-out;
+        }
+
+        .mapa-sobre.saliendo {
+            animation: popOutSobre .35s ease-in forwards;
+        }
+
+        @keyframes popInSobre {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(.2); }
+            70% { opacity: 1; transform: translate(-50%, -50%) scale(1.18); }
+            100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        }
+
+        @keyframes popOutSobre {
+            0% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(.2); }
         }
 
         @media (max-width: 1000px) {

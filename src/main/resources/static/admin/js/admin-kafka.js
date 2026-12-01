@@ -45,12 +45,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const mapa = document.getElementById("mapa-kafka");
     const mapaBrokers = document.getElementById("mapa-brokers");
     const mapaEstado = document.getElementById("mapa-estado");
-    const mapaDot = document.getElementById("mapa-dot");
     const mapaConsumidorDetalle = document.getElementById("mapa-consumidor-detalle");
     let eventosKafkaActuales = [];
     let graficoEventos = null;
-    let mapaCola = [];
-    let mapaAnimando = false;
+    let mapaSobreSeq = 0;
 
     const OPERACIONES_ESCRITURA = ["crear", "retencion", "eliminar"];
 
@@ -542,8 +540,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     async function cargarMapa() {
         if (!mapaBrokers) return;
-        if (mapaAnimando) {
-            mapaEstado.textContent = "Animando evento…";
+        if (mapa?.querySelector(".mapa-sobre")) {
+            mapaEstado.textContent = "Animando eventos…";
             return;
         }
 
@@ -643,21 +641,46 @@ document.addEventListener("DOMContentLoaded", () => {
         mapaEstado.textContent = "Mapa actualizado";
     }
 
-    function moverDotA(elemento, velocidad = 0.35) {
-        if (!mapaDot) return Promise.resolve();
+    function colorEvento(tipo) {
+        const t = String(tipo || "").toUpperCase();
+        if (t.includes("PROCESADO")) return "#4ade80";
+        if (t.includes("ERROR")) return "#f87171";
+        if (t.includes("REINTENTO")) return "#fbbf24";
+        if (t.includes("CREADO")) return "#4cc2ff";
+        return "#c084fc";
+    }
+
+    function crearSobre(color) {
+        const sobre = document.createElement("div");
+        sobre.className = "mapa-sobre entrando";
+        sobre.style.color = color;
+        sobre.innerHTML = `
+            <svg viewBox="0 0 64 48" xmlns="http://www.w3.org/2000/svg">
+              <rect x="2" y="5" width="60" height="38" rx="4" fill="currentColor"/>
+              <path d="M2 9 L32 28 L62 9" fill="rgba(0,0,0,.18)"
+                    stroke="rgba(0,0,0,.28)" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M2 41 L23 24" fill="none" stroke="rgba(0,0,0,.28)" stroke-width="2"/>
+              <path d="M62 41 L41 24" fill="none" stroke="rgba(0,0,0,.28)" stroke-width="2"/>
+            </svg>`;
+        mapa.appendChild(sobre);
+        setTimeout(() => sobre.classList.remove("entrando"), 380);
+        return sobre;
+    }
+
+    function moverSobre(sobre, elemento, lane = 0, velocidad = 0.32) {
         const destino = puntoEnMapa(elemento);
-        const actualX = parseFloat(mapaDot.style.left) || destino.x;
-        const actualY = parseFloat(mapaDot.style.top) || destino.y;
+        destino.y += lane;
+        const actualX = parseFloat(sobre.style.left) || destino.x;
+        const actualY = parseFloat(sobre.style.top) || destino.y;
         const distancia = Math.hypot(destino.x - actualX, destino.y - actualY);
-        const ms = Math.max(700, distancia / velocidad);
+        const ms = Math.max(800, distancia / velocidad);
         const inicio = performance.now();
 
         return new Promise((resolve) => {
             function paso(ahora) {
                 const p = Math.min(1, (ahora - inicio) / ms);
-                const e = p;
-                mapaDot.style.left = `${actualX + (destino.x - actualX) * e}px`;
-                mapaDot.style.top = `${actualY + (destino.y - actualY) * e}px`;
+                sobre.style.left = `${actualX + (destino.x - actualX) * p}px`;
+                sobre.style.top = `${actualY + (destino.y - actualY) * p}px`;
                 if (p < 1) {
                     requestAnimationFrame(paso);
                 } else {
@@ -669,7 +692,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     async function animarEventoMapa(evento) {
-        if (!mapaDot) return;
+        if (!mapa) return;
 
         const productor = document.getElementById("mapa-productor");
         const consumidor = document.getElementById("mapa-consumidor");
@@ -678,56 +701,45 @@ document.addEventListener("DOMContentLoaded", () => {
         const broker = chip?.closest(".mapa-broker")
             || document.getElementById("mapa-cluster");
 
-        if (!productor || !consumidor) return;
+        if (!productor || !consumidor || !broker) return;
+
+        const carriles = [-64, -38, -12, 12, 38, 64];
+        const lane = carriles[mapaSobreSeq++ % carriles.length];
+        const sobre = crearSobre(colorEvento(evento.tipo));
 
         const inicio = puntoEnMapa(productor);
-        mapaDot.style.left = `${inicio.x}px`;
-        mapaDot.style.top = `${inicio.y}px`;
-        mapaDot.hidden = false;
+        sobre.style.left = `${inicio.x}px`;
+        sobre.style.top = `${inicio.y + lane}px`;
+
         resaltar(productor, "activo", 900);
         mapaEstado.textContent = `${evento.tipo || "Evento"} · ${evento.topico} P${evento.particion}`;
 
-        await esperar(250);
-        await moverDotA(broker);
-        await esperar(200);
+        await esperar(220);
+        await moverSobre(sobre, broker, lane);
+        await esperar(180);
 
         if (chip) {
             resaltar(chip, "activa", 1200);
-            await moverDotA(chip);
-            await esperar(250);
         }
 
-        await moverDotA(consumidor);
+        await moverSobre(sobre, consumidor, lane);
         resaltar(consumidor, "activo", 900);
         mapaEstado.textContent = `${evento.tipo || "Evento"} · ${evento.topico} P${evento.particion} · offset ${evento.offset ?? "?"}`;
-        await esperar(250);
-        mapaDot.hidden = true;
+
+        sobre.classList.add("saliendo");
+        setTimeout(() => sobre.remove(), 380);
     }
 
     function encolarEventoMapa(evento) {
         const datos = evento?.datos || {};
         if (!datos.topico || datos.particion === undefined) return;
 
-        mapaCola.push({
+        void animarEventoMapa({
             topico: datos.topico,
             particion: Number(datos.particion),
             offset: datos.offset,
             tipo: datos.tipoEvento || evento.tipo
         });
-        if (mapaCola.length > 40) {
-            mapaCola.shift();
-        }
-    }
-
-    async function procesarColaMapa() {
-        if (mapaAnimando || !mapaCola.length) return;
-        mapaAnimando = true;
-        const evento = mapaCola.shift();
-        try {
-            await animarEventoMapa(evento);
-        } finally {
-            mapaAnimando = false;
-        }
     }
 
     async function cargarEstado() {
@@ -776,5 +788,4 @@ document.addEventListener("DOMContentLoaded", () => {
     cargarBitacora();
     conectarBitacora();
     cargarMapa();
-    setInterval(procesarColaMapa, 4500);
 });
