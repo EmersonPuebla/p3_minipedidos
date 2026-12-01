@@ -581,3 +581,7 @@
                 grid-template-columns: 1fr;
             }
         }
+
+        .embed .acciones {
+            display: none;
+        }

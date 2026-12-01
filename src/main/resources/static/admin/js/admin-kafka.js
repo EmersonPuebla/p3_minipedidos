@@ -6,6 +6,9 @@
 "use strict";
 
 document.addEventListener("DOMContentLoaded", () => {
+    if (window.self !== window.top) {
+        document.body.classList.add("embed");
+    }
     const API = "/api/admin/kafka";
 
     const formulario = document.getElementById("form-administracion");
