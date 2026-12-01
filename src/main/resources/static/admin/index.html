@@ -152,16 +152,23 @@
             </div>
         </div>
 
-        <p class="description">
-            Los eventos viajan en paralelo, cada uno por su carril y con su color.
-            Cada carta se detiene 3 segundos dentro de la partición y luego sigue
-            al consumer/dashboard. Un pedido genera varios eventos (creado, procesado,
-            error); por eso verás más cartas que pedidos. La corona 👑 marca el líder
-            y cada partición muestra sus réplicas. La corona 👑 indica la copia líder;
-            los chips grises son réplicas. El failover real detiene el broker
-            líder durante 15 segundos para que Kafka elija otra réplica; luego el broker
-            vuelve automáticamente.
-        </p>
+        <div class="leyenda-kafka">
+            <table>
+                <thead>
+                <tr><th>Cheat sheet</th><th>Significado</th></tr>
+                </thead>
+                <tbody>
+                <tr><td>👑 B1</td><td>líder de la partición</td></tr>
+                <tr><td>gris</td><td>réplica, no lidera</td></tr>
+                <tr><td>controller</td><td>coordina el clúster</td></tr>
+                <tr><td>offset</td><td>mensajes procesados</td></tr>
+                <tr><td>lag</td><td>mensajes pendientes</td></tr>
+                <tr><td>✉</td><td>evento en viaje</td></tr>
+                <tr><td>1 pedido</td><td>varios eventos: creado, procesado, error…</td></tr>
+                <tr><td>failover</td><td>detiene el líder 15 s</td></tr>
+                </tbody>
+            </table>
+        </div>
     </details>
 
     <details class="flujo-kafka consumidor-dashboard" open>

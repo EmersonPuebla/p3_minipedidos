@@ -819,3 +819,31 @@
             letter-spacing: 0.06em;
             text-transform: uppercase;
         }
+
+        .leyenda-kafka {
+            margin-top: var(--size-m);
+        }
+
+        .leyenda-kafka table {
+            width: auto;
+            min-width: 320px;
+            font-size: 0.75rem;
+        }
+
+        .leyenda-kafka th,
+        .leyenda-kafka td {
+            padding: 3px 8px;
+            border-bottom: 1px solid var(--color-border);
+            white-space: normal;
+        }
+
+        .leyenda-kafka th {
+            color: var(--color-accent);
+            font-size: 0.68rem;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+        }
+
+        .leyenda-kafka tr:last-child td {
+            border-bottom: 0;
+        }
