@@ -748,8 +748,12 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         }
 
-        const porBroker = new Map(brokers.brokers.map((b) => [b.id, []]));
-        const replicasPorBroker = new Map(brokers.brokers.map((b) => [b.id, []]));
+        const idsEsperados = [1, 2, 3];
+        const vivos = new Map(brokers.brokers.map((b) => [b.id, b]));
+        const brokersList = idsEsperados.map((id) => vivos.get(id)
+            || { id, host: "—", puerto: null, detenido: true });
+        const porBroker = new Map(idsEsperados.map((id) => [id, []]));
+        const replicasPorBroker = new Map(idsEsperados.map((id) => [id, []]));
 
         for (const t of [
             { nombre: "pedidos-creados", datos: creados },
@@ -760,40 +764,53 @@ document.addEventListener("DOMContentLoaded", () => {
                 const key = `${t.nombre}|${p.particion}`;
                 const off = offsets.get(key) || {};
                 const lider = mapaLideresSimulados.get(key) ?? p.lider;
+                const liderVivo = vivos.has(lider);
                 const item = {
                     ...p,
                     key,
                     lider,
+                    liderVivo,
                     topico: t.nombre,
                     currentOffset: off.currentOffset ?? 0,
                     logEndOffset: off.logEndOffset ?? 0,
                     lag: off.lag ?? 0
                 };
                 mapaParticiones.set(key, item);
-                const lista = porBroker.get(lider);
-                if (lista) {
-                    lista.push(item);
+
+                if (liderVivo) {
+                    const lista = porBroker.get(lider);
+                    if (lista) lista.push(item);
                 }
+
                 for (const replicaId of item.replicas || []) {
-                    if (replicaId === lider) continue;
-                    const replicasBroker = replicasPorBroker.get(replicaId);
-                    if (replicasBroker) {
-                        replicasBroker.push(item);
+                    if (replicaId === lider) {
+                        // Si el lider esta detenido, se muestra igual como copia gris.
+                        if (!liderVivo) {
+                            replicasPorBroker.get(replicaId)?.push(item);
+                        }
+                        continue;
                     }
+                    replicasPorBroker.get(replicaId)?.push(item);
                 }
             }
         }
 
         mapaBrokers.replaceChildren();
 
-        for (const broker of brokers.brokers) {
+        for (const broker of brokersList) {
+            const detenido = !vivos.has(broker.id);
             const card = document.createElement("section");
-            card.className = "mapa-broker";
+            card.className = detenido ? "mapa-broker detenido" : "mapa-broker";
             card.id = `mapa-broker-${broker.id}`;
 
             const titulo = document.createElement("h4");
             titulo.textContent = `Broker ${broker.id}`;
-            if (brokers.controller === broker.id) {
+            if (detenido) {
+                const badge = document.createElement("span");
+                badge.className = "detenido-badge";
+                badge.textContent = "DETENIDO";
+                titulo.appendChild(badge);
+            } else if (brokers.controller === broker.id) {
                 const badge = document.createElement("span");
                 badge.className = "controller";
                 badge.textContent = "controller";
