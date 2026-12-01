@@ -643,19 +643,19 @@ document.addEventListener("DOMContentLoaded", () => {
         mapaEstado.textContent = "Mapa actualizado";
     }
 
-    function moverDotA(elemento, ms) {
+    function moverDotA(elemento, velocidad = 0.35) {
         if (!mapaDot) return Promise.resolve();
         const destino = puntoEnMapa(elemento);
         const actualX = parseFloat(mapaDot.style.left) || destino.x;
         const actualY = parseFloat(mapaDot.style.top) || destino.y;
+        const distancia = Math.hypot(destino.x - actualX, destino.y - actualY);
+        const ms = Math.max(700, distancia / velocidad);
         const inicio = performance.now();
 
         return new Promise((resolve) => {
             function paso(ahora) {
                 const p = Math.min(1, (ahora - inicio) / ms);
-                const e = p < 0.5
-                    ? 2 * p * p
-                    : 1 - Math.pow(-2 * p + 2, 2) / 2;
+                const e = p;
                 mapaDot.style.left = `${actualX + (destino.x - actualX) * e}px`;
                 mapaDot.style.top = `${actualY + (destino.y - actualY) * e}px`;
                 if (p < 1) {
@@ -688,16 +688,16 @@ document.addEventListener("DOMContentLoaded", () => {
         mapaEstado.textContent = `${evento.tipo || "Evento"} · ${evento.topico} P${evento.particion}`;
 
         await esperar(250);
-        await moverDotA(broker, 700);
+        await moverDotA(broker);
         await esperar(200);
 
         if (chip) {
             resaltar(chip, "activa", 1200);
-            await moverDotA(chip, 350);
+            await moverDotA(chip);
             await esperar(250);
         }
 
-        await moverDotA(consumidor, 700);
+        await moverDotA(consumidor);
         resaltar(consumidor, "activo", 900);
         mapaEstado.textContent = `${evento.tipo || "Evento"} · ${evento.topico} P${evento.particion} · offset ${evento.offset ?? "?"}`;
         await esperar(250);
@@ -776,5 +776,5 @@ document.addEventListener("DOMContentLoaded", () => {
     cargarBitacora();
     conectarBitacora();
     cargarMapa();
-    setInterval(procesarColaMapa, 3500);
+    setInterval(procesarColaMapa, 4500);
 });
