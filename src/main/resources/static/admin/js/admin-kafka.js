@@ -55,6 +55,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const colaMapa = [];
     let activosMapa = 0;
     let colorSeq = 0;
+    let mapaVisible = document.visibilityState !== "hidden";
+    let mapaEpoch = 0;
 
     const OPERACIONES_ESCRITURA = ["crear", "retencion", "eliminar"];
 
@@ -713,8 +715,30 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    async function animarEventoMapa(evento) {
-        if (!mapa) return;
+    function mapaEstaVisible() {
+        return document.visibilityState !== "hidden"
+            && Boolean(mapa)
+            && mapa.getBoundingClientRect().width > 0;
+    }
+
+    function ocultarMapa() {
+        if (!mapaVisible) return;
+        mapaVisible = false;
+        mapaEpoch++;
+        mapa?.querySelectorAll(".mapa-sobre").forEach((sobre) => sobre.remove());
+        carrilesLibres.fill(true);
+        slotsParada.clear();
+        activosMapa = 0;
+    }
+
+    function mostrarMapa() {
+        if (mapaVisible || !mapaEstaVisible()) return;
+        mapaVisible = true;
+        procesarColaMapa();
+    }
+
+    async function animarEventoMapa(evento, epoch) {
+        if (!mapa || !mapaEstaVisible() || epoch !== mapaEpoch) return;
 
         const indiceCarril = carrilesLibres.findIndex(Boolean);
         if (indiceCarril === -1) return;
@@ -748,44 +772,54 @@ document.addEventListener("DOMContentLoaded", () => {
             mapaEstado.textContent = `${evento.tipo || "Evento"} · ${evento.topico} P${evento.particion} · ${activosMapa + 1} en vuelo`;
 
             await esperar(220);
-            await moverSobre(sobre, parada, lane);
+            if (epoch !== mapaEpoch) return;
+
+            // Va directo del productor a su lugar en la partición.
+            await moverSobre(sobre, parada, 0, offsetX);
+            if (epoch !== mapaEpoch) return;
 
             if (chip) {
-                // Se mete dentro de la partición, en un slot distinto por carta.
                 sobre.classList.add("detenido");
-                await moverSobre(sobre, parada, 0, offsetX);
                 resaltar(chip, "activa", 3600);
             }
 
             mapaEstado.textContent = `${evento.tipo || "Evento"} · ${evento.topico} P${evento.particion} · detenido 3 s en la partición`;
 
             await esperar(3200);
+            if (epoch !== mapaEpoch) return;
             sobre.classList.remove("detenido");
 
             await moverSobre(sobre, consumidor, lane);
+            if (epoch !== mapaEpoch) return;
             resaltar(consumidor, "activo", 900);
             mapaEstado.textContent = `${evento.tipo || "Evento"} · ${evento.topico} P${evento.particion} · offset ${evento.offset ?? "?"}`;
 
             sobre.classList.add("saliendo");
             await esperar(420);
         } finally {
-            if (chip && slot !== null) {
-                liberarSlotParada(chip.id, slot);
-            }
             sobre.remove();
-            carrilesLibres[indiceCarril] = true;
+            if (epoch === mapaEpoch) {
+                if (chip && slot !== null) {
+                    liberarSlotParada(chip.id, slot);
+                }
+                carrilesLibres[indiceCarril] = true;
+            }
         }
     }
 
     function procesarColaMapa() {
+        if (!mapaEstaVisible()) return;
+        const epoch = mapaEpoch;
         while (activosMapa < CARRILES.length && colaMapa.length) {
             const evento = colaMapa.shift();
             activosMapa++;
-            animarEventoMapa(evento)
+            animarEventoMapa(evento, epoch)
                 .catch(() => {})
                 .finally(() => {
-                    activosMapa--;
-                    procesarColaMapa();
+                    if (epoch === mapaEpoch) {
+                        activosMapa--;
+                        procesarColaMapa();
+                    }
                 });
         }
     }
@@ -852,4 +886,18 @@ document.addEventListener("DOMContentLoaded", () => {
     cargarBitacora();
     conectarBitacora();
     cargarMapa();
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") {
+            ocultarMapa();
+        } else {
+            mostrarMapa();
+        }
+    });
+    setInterval(() => {
+        if (mapaEstaVisible()) {
+            mostrarMapa();
+        } else {
+            ocultarMapa();
+        }
+    }, 1000);
 });
