@@ -48,8 +48,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const mapaConsumidorDetalle = document.getElementById("mapa-consumidor-detalle");
     let eventosKafkaActuales = [];
     let graficoEventos = null;
-    const CARRILES = [-65, -39, -13, 13, 39, 65];
-    const PALETA = ["#4ade80", "#fbbf24", "#f87171", "#4cc2ff", "#c084fc", "#fb923c"];
+    const CARRILES = Array.from({ length: 20 }, (_, i) => (i - 9.5) * 26);
+    const PALETA = [
+        "#4ade80", "#fbbf24", "#f87171", "#4cc2ff", "#c084fc", "#fb923c",
+        "#22d3ee", "#f472b6", "#a3e635", "#2dd4bf", "#818cf8", "#f59e0b",
+        "#fb7185", "#34d399", "#a78bfa", "#38bdf8", "#facc15", "#e879f9",
+        "#84cc16", "#f97316"
+    ];
     const carrilesLibres = CARRILES.map(() => true);
     const slotsParada = new Map();
     const colaMapa = [];
@@ -698,7 +703,8 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function tomarSlotParada(chipId) {
-        const slots = slotsParada.get(chipId) || [false, false, false, false, false, false];
+        const slots = slotsParada.get(chipId)
+            || [false, false, false, false, false, false, false, false, false, false];
         const indice = slots.findIndex((ocupado) => !ocupado);
         if (indice === -1) return 0;
         slots[indice] = true;
@@ -762,7 +768,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (chip) {
                 slot = tomarSlotParada(chip.id);
             }
-            const offsetX = slot === null ? 0 : (slot - 2.5) * 26;
+            const offsetX = slot === null ? 0 : (slot - 4.5) * 26;
 
             const inicio = puntoEnMapa(productor);
             sobre.style.left = `${inicio.x}px`;

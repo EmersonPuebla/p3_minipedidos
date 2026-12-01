@@ -608,7 +608,7 @@
             grid-template-columns: 150px 18px minmax(0, 1fr) 18px 150px;
             gap: var(--size-s);
             align-items: center;
-            min-height: 330px;
+            min-height: 580px;
             padding: var(--size-s);
             border: 1px dashed var(--color-border);
             border-radius: var(--border-radius);
