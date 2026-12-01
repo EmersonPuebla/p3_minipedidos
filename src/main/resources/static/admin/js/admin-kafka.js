@@ -51,6 +51,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const CARRILES = [-65, -39, -13, 13, 39, 65];
     const PALETA = ["#4ade80", "#fbbf24", "#f87171", "#4cc2ff", "#c084fc", "#fb923c"];
     const carrilesLibres = CARRILES.map(() => true);
+    const slotsParada = new Map();
     const colaMapa = [];
     let activosMapa = 0;
     let colorSeq = 0;
@@ -669,8 +670,9 @@ document.addEventListener("DOMContentLoaded", () => {
         return sobre;
     }
 
-    function moverSobre(sobre, elemento, lane = 0, velocidad = 0.28) {
+    function moverSobre(sobre, elemento, lane = 0, offsetX = 0, velocidad = 0.28) {
         const destino = puntoEnMapa(elemento);
+        destino.x += offsetX;
         destino.y += lane;
         const actualX = parseFloat(sobre.style.left) || destino.x;
         const actualY = parseFloat(sobre.style.top) || destino.y;
@@ -693,6 +695,24 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
+    function tomarSlotParada(chipId) {
+        const slots = slotsParada.get(chipId) || [false, false, false, false, false, false];
+        const indice = slots.findIndex((ocupado) => !ocupado);
+        if (indice === -1) return 0;
+        slots[indice] = true;
+        slotsParada.set(chipId, slots);
+        return indice;
+    }
+
+    function liberarSlotParada(chipId, indice) {
+        const slots = slotsParada.get(chipId);
+        if (!slots) return;
+        slots[indice] = false;
+        if (slots.every((ocupado) => !ocupado)) {
+            slotsParada.delete(chipId);
+        }
+    }
+
     async function animarEventoMapa(evento) {
         if (!mapa) return;
 
@@ -710,9 +730,15 @@ document.addEventListener("DOMContentLoaded", () => {
         const broker = chip?.closest(".mapa-broker")
             || document.getElementById("mapa-cluster");
         const parada = chip || broker;
+        let slot = null;
 
         try {
             if (!productor || !consumidor || !parada) return;
+
+            if (chip) {
+                slot = tomarSlotParada(chip.id);
+            }
+            const offsetX = slot === null ? 0 : (slot - 2.5) * 26;
 
             const inicio = puntoEnMapa(productor);
             sobre.style.left = `${inicio.x}px`;
@@ -724,11 +750,17 @@ document.addEventListener("DOMContentLoaded", () => {
             await esperar(220);
             await moverSobre(sobre, parada, lane);
 
-            if (chip) resaltar(chip, "activa", 1400);
-            mapaEstado.textContent = `${evento.tipo || "Evento"} · ${evento.topico} P${evento.particion} · detenido en partición`;
+            if (chip) {
+                // Se mete dentro de la partición, en un slot distinto por carta.
+                sobre.classList.add("detenido");
+                await moverSobre(sobre, parada, 0, offsetX);
+                resaltar(chip, "activa", 3600);
+            }
 
-            // Parada real en la partición antes de continuar al consumidor.
-            await esperar(1200);
+            mapaEstado.textContent = `${evento.tipo || "Evento"} · ${evento.topico} P${evento.particion} · detenido 3 s en la partición`;
+
+            await esperar(3200);
+            sobre.classList.remove("detenido");
 
             await moverSobre(sobre, consumidor, lane);
             resaltar(consumidor, "activo", 900);
@@ -737,6 +769,9 @@ document.addEventListener("DOMContentLoaded", () => {
             sobre.classList.add("saliendo");
             await esperar(420);
         } finally {
+            if (chip && slot !== null) {
+                liberarSlotParada(chip.id, slot);
+            }
             sobre.remove();
             carrilesLibres[indiceCarril] = true;
         }

@@ -762,3 +762,14 @@
                 grid-template-columns: 1fr;
             }
         }
+
+        .mapa-sobre.detenido {
+            width: 26px;
+            height: 20px;
+            filter: drop-shadow(0 0 6px rgba(76, 194, 255, .75));
+        }
+
+        .mapa-particion.activa {
+            background: #0d1f2e;
+            z-index: 5;
+        }
