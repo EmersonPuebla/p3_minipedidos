@@ -63,6 +63,8 @@ document.addEventListener("DOMContentLoaded", () => {
     ];
     const carrilesLibres = CARRILES.map(() => true);
     const slotsParada = new Map();
+    /** Eventos publicados mientras el consumidor esta pausado, por topico-particion-offset. */
+    const sobresRetenidos = new Map();
     const colaMapa = [];
     let activosMapa = 0;
     let colorSeq = 0;
@@ -513,8 +515,30 @@ document.addEventListener("DOMContentLoaded", () => {
         stream.addEventListener("evento", (evento) => {
             try {
                 const dato = JSON.parse(evento.data);
-                if (!esEventoKafka(dato) || !eventosKafka) return;
-                encolarEventoMapa(dato);
+                if (!eventosKafka) return;
+
+                const tipo = String(dato.tipo || "").toUpperCase();
+                const datos = dato.datos || {};
+                const clave = claveEventoMapa(datos);
+
+                // El productor confirma el mensaje en Kafka. Si los consumidores
+                // estan pausados, la carta sale y queda retenida en la particion.
+                if (tipo === "KAFKA_PUBLICADO") {
+                    if (consumidoresPausados) {
+                        encolarEventoMapa(dato, { retenido: true });
+                    }
+                    return;
+                }
+
+                if (!esEventoKafka(dato)) return;
+
+                // Si esa carta ya estaba retenida, se libera en vez de duplicarla.
+                if (clave && sobresRetenidos.has(clave)) {
+                    sobresRetenidos.delete(clave);
+                } else {
+                    encolarEventoMapa(dato);
+                }
+
                 if (eventosKafka.querySelector(".vacio")) {
                     eventosKafka.replaceChildren();
                 }
@@ -535,6 +559,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function slugMapa(texto) {
         return String(texto).replace(/[^a-zA-Z0-9]+/g, "-");
+    }
+
+    function claveEventoMapa(datos) {
+        if (!datos?.topico || datos.particion === undefined
+                || datos.offset === undefined) {
+            return null;
+        }
+        return `${datos.topico}-${datos.particion}-${datos.offset}`;
     }
 
     function esperar(ms) {
@@ -764,7 +796,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     async function cargarMapa() {
         if (!mapaBrokers) return;
-        if (mapa?.querySelector(".mapa-sobre")) {
+        if (mapa?.querySelector(".mapa-sobre") && !consumidoresPausados) {
             mapaEstado.textContent = "Animando eventos…";
             return;
         }
@@ -1000,6 +1032,7 @@ document.addEventListener("DOMContentLoaded", () => {
         mapa?.querySelectorAll(".mapa-sobre").forEach((sobre) => sobre.remove());
         carrilesLibres.fill(true);
         slotsParada.clear();
+        sobresRetenidos.clear();
         activosMapa = 0;
     }
 
@@ -1059,6 +1092,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
             await esperar(3200);
             if (epoch !== mapaEpoch) return;
+
+            if (evento.retenido && evento.clave) {
+                sobre.classList.add("retenido");
+                mapaEstado.textContent = `${evento.tipo || "Evento"} · ${evento.topico} P${evento.particion} · retenido (consumidores pausados)`;
+                while (sobresRetenidos.has(evento.clave)
+                        && epoch === mapaEpoch
+                        && mapaEstaVisible()) {
+                    await esperar(300);
+                }
+            }
+
+            sobre.classList.remove("retenido");
             sobre.classList.remove("detenido");
 
             await moverSobre(sobre, consumidor, lane);
@@ -1096,15 +1141,23 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    function encolarEventoMapa(evento) {
+    function encolarEventoMapa(evento, opciones = {}) {
         const datos = evento?.datos || {};
         if (!datos.topico || datos.particion === undefined) return;
+
+        const clave = claveEventoMapa(datos);
+        const retenido = Boolean(opciones.retenido && clave);
+        if (retenido) {
+            sobresRetenidos.set(clave, true);
+        }
 
         colaMapa.push({
             topico: datos.topico,
             particion: Number(datos.particion),
             offset: datos.offset,
-            tipo: datos.tipoEvento || evento.tipo
+            tipo: datos.tipoEvento || evento.tipo,
+            clave,
+            retenido
         });
         if (colaMapa.length > 60) {
             colaMapa.shift();
