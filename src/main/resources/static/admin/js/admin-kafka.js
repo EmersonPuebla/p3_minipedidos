@@ -50,6 +50,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const btnMapaFailover = document.getElementById("btn-mapa-failover");
     const btnMapaConsumidores = document.getElementById("btn-mapa-consumidores");
     let consumidoresPausados = false;
+    let consumidoresEpoch = 0;
     const mapaParticiones = new Map();
     const mapaLideresSimulados = new Map();
     let eventosKafkaActuales = [];
@@ -661,12 +662,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
     async function cargarEstadoConsumidores() {
         if (!btnMapaConsumidores) return;
+        const epoch = consumidoresEpoch;
+        let estado;
         try {
-            const estado = await consultarGET(`${API}/consumidores/estado`);
-            consumidoresPausados = Boolean(estado.pausados);
+            estado = await consultarGET(`${API}/consumidores/estado`);
         } catch {
             return;
         }
+        if (epoch !== consumidoresEpoch) return;
+        consumidoresPausados = Boolean(estado.pausados);
         btnMapaConsumidores.textContent = consumidoresPausados
             ? "Reanudar consumidores"
             : "Pausar consumidores";
@@ -675,6 +679,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     async function alternarConsumidores() {
         if (!btnMapaConsumidores) return;
+        consumidoresEpoch++;
         btnMapaConsumidores.disabled = true;
         const accion = consumidoresPausados ? "reanudar" : "pausar";
         try {
@@ -813,6 +818,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         mapaEstado.textContent = "Cargando mapa…";
 
+        const epochConsumidores = consumidoresEpoch;
         const [brokers, creados, alertas, grupoCreados, grupoAlertas, estadoConsumidores] = await Promise.all([
             consultarGET(`${API}/brokers`).catch(() => null),
             consultarGET(`${API}/topicos/pedidos-creados`).catch(() => null),
@@ -822,7 +828,7 @@ document.addEventListener("DOMContentLoaded", () => {
             consultarGET(`${API}/consumidores/estado`).catch(() => null)
         ]);
 
-        if (estadoConsumidores) {
+        if (estadoConsumidores && epochConsumidores === consumidoresEpoch) {
             consumidoresPausados = Boolean(estadoConsumidores.pausados);
             if (btnMapaConsumidores) {
                 btnMapaConsumidores.textContent = consumidoresPausados
